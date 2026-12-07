@@ -15,14 +15,14 @@ Frontend nodrošina lietotāja mijiedarbību ar sistēmu. Backend apstrādā pie
 
 | Nr. | Funkcionalitāte | Kas jārealizē |
 |---|---|---|
-| FE1 | Grāmatu pārvaldība | Grāmatu pievienošanas forma (nosaukums, peļņa par vienību) un grāmatu saraksts |
-| FE2 | Pasūtījumu pārvaldība | Pasūtījuma izveides forma ar grāmatas izvēli un minimālā tirāžas daudzuma ievadi; pasūtījumu saraksts |
-| FE3 | Iekārtu pārvaldība | Iekārtu pievienošanas forma (nosaukums, pieejamais darbības laiks) un iekārtu saraksts |
-| FE4 | Apstrādes laiku ievade | Tabula, kurā katrai grāmatai var norādīt nepieciešamo darbības laiku uz katras iekārtas |
+| FE1 | Pasūtījumu ievade | Pasūtījumu pievienošanas forma (nosaukums, peļņa par vienību) un pasūtījumu saraksts |
+| FE2 | Plānošanas perioda un pasūtījumu atlase | Sākuma un beigu datuma ievade un pasūtījumu atlase optimizācijai |
+| FE3 | Iekārtu pārvaldība | Iekārtu pievienošanas forma (nosaukums, pieejamais darba laiks dienā un apkopes parametri) un iekārtu saraksts |
+| FE4 | Apstrādes laiku ievade | Tabula, kurā katram pasūtījumam var norādīt nepieciešamo darbības laiku uz katras iekārtas |
 | FE5 | Optimizācijas palaišana | Poga optimālā drukāšanas plāna aprēķināšanai |
 | FE6 | Plāna attēlošana | Tabula ar katra pasūtījuma drukājamo daudzumu, kopējo peļņu un grafisku rezultātu attēlojumu |
-| FE7 | Iekārtu noslodze | Izmantotā un atlikušā darbības laika attēlošana |
-| FE8 | Datu rediģēšana | Iepriekš ievadīto grāmatu un iekārtu datu rediģēšanas iespēja |
+| FE7 | Iekārtu noslodze | Drukāšanas, apkopes un atlikušā darbības laika attēlošana |
+| FE8 | Datu rediģēšana | Iepriekš ievadīto pasūtījumu un iekārtu datu rediģēšanas iespēja |
 | FE9 | Iepriekšējie plāni | Saglabāto plānu saraksts un apskate, ja tiek realizēta F12 |
 | FE10 | Kļūdu apstrāde | Validācijas kļūdu, nepilnīgu datu un neveiksmīgas optimizācijas paziņojumi |
 
@@ -32,15 +32,15 @@ Frontend nodrošina lietotāja mijiedarbību ar sistēmu. Backend apstrādā pie
 
 | Nr. | Funkcionalitāte | Kas jārealizē |
 |---|---|---|
-| BE1 | Grāmatu API | Grāmatu izveide un saraksta iegūšana |
-| BE2 | Pasūtījumu API | Pasūtījumu izveide un saraksta iegūšana, sasaistot pasūtījumu ar grāmatu |
+| BE1 | Pasūtījumu API | Pasūtījumu izveide un saraksta iegūšana |
+| BE2 | Plānošanas perioda apstrāde | Datumu un atlasīto pasūtījumu ID pārbaude, dienu skaita aprēķins |
 | BE3 | Iekārtu API | Iekārtu izveide un saraksta iegūšana |
-| BE4 | Apstrādes laiku API | Grāmatu un iekārtu apstrādes laiku saglabāšana un iegūšana |
+| BE4 | Apstrādes laiku API | Pasūtījumu un iekārtu apstrādes laiku saglabāšana un iegūšana |
 | BE5 | Datu validācija | Obligāto lauku, datu tipu, vērtību diapazonu un saistīto ierakstu pārbaude |
-| BE6 | Optimizācijas datu sagatavošana | Pasūtījumu, iekārtu un apstrādes laiku iegūšana no DB un pārveidošana algoritma ievaddatos |
+| BE6 | Optimizācijas datu sagatavošana | Atlasīto pasūtījumu, iekārtu un apstrādes laiku iegūšana no DB; kopējā pieejamā laika aprēķins un pārveidošana algoritma ievaddatos |
 | BE7 | Optimizācijas izsaukšana | Optimizācijas moduļa palaišana un rezultāta saņemšana |
 | BE8 | Rezultāta apstrāde | Aprēķina statusa, drukājamo daudzumu, peļņas un iekārtu noslodzes sagatavošana frontend |
-| BE9 | Datu rediģēšana | Grāmatu un iekārtu ierakstu atjaunināšana |
+| BE9 | Datu rediģēšana | Pasūtījumu un iekārtu ierakstu atjaunināšana |
 | BE10 | Plānu saglabāšana | Aprēķināto plānu saglabāšana un iegūšana, ja tiek realizēta F12 |
 | BE11 | Kļūdu apstrāde | Strukturētas API kļūdu atbildes un optimizācijas kļūdu apstrāde |
 
@@ -52,25 +52,24 @@ Balstoties uz konceptuālo modeli, jānodrošina šādu datu glabāšana:
 
 | Dati | Saturs |
 |---|---|
-| Grāmatas | Identifikators, nosaukums, peļņa par vienību |
-| Pasūtījumi | Identifikators, grāmatas identifikators, minimālais tirāžas daudzums |
-| Iekārtas | Identifikators, nosaukums, pieejamais darbības laiks |
-| Apstrādes laiki | Grāmatas un iekārtas identifikatori, laiks vienas grāmatas apstrādei |
-| Drukāšanas plāni | Aprēķinātā peļņa un plāna dati, ja tiek realizēta saglabāšana |
+| Pasūtījumi | Identifikators, nosaukums, peļņa par vienību |
+| Iekārtas | Identifikators, nosaukums, pieejamais darba laiks dienā, nepārtrauktas drukāšanas limits un apkopes ilgums |
+| Apstrādes laiki | Pasūtījuma un iekārtas identifikatori, laiks viena eksemplāra apstrādei |
+| Drukāšanas plāni | Perioda sākuma un beigu datums, aprēķinātā peļņa un plāna dati, ja tiek realizēta saglabāšana |
 | Plāna rindas | Pasūtījums un aprēķinātais drukājamais daudzums |
-| Iekārtu noslodze | Izmantotais un atlikušais iekārtu darbības laiks |
+| Iekārtu noslodze | Drukāšanas, apkopes un atlikušais iekārtu darbības laiks |
 
-Jādefinē primārās un ārējās atslēgas, datu tipi, obligātie lauki un ierobežojumi.
+Jādefinē primārās un ārējās atslēgas, datu tipi, obligātie lauki un ierobežojumi. Jāizstrādā migrācija no esošās DB struktūras, saglabājot pasūtījumu datus un pārsaistot apstrādes laikus. Vecais kopējais perioda laiks nav automātiski uzskatāms par dienas laiku. Ja tiek realizēta F12, saglabā arī aprēķina rezultātu vēsturiskās vērtības, lai vēlākas datu izmaiņas nemainītu iepriekšējos plānus.
 
 ### 5. Optimizācijas moduļa izstrāde
 
 | Nr. | Uzdevums | Kas jārealizē |
 |---|---|---|
-| OPT1 | Ievaddati | Pieņemt pasūtījumu, peļņas, minimālo tirāžu, iekārtu un apstrādes laiku datus |
-| OPT2 | Matemātiskais modelis | Definēt lēmuma mainīgos, mērķa funkciju un ierobežojumus |
+| OPT1 | Ievaddati | Pieņemt atlasīto pasūtījumu, peļņas, iekārtu kopējā pieejamā laika periodā, apkopes un apstrādes laiku datus |
+| OPT2 | Matemātiskais modelis | Definēt nenegatīvus veselus tirāžas mainīgos, peļņas mērķa funkciju un iekārtu jaudas ierobežojumus |
 | OPT3 | Risinājuma aprēķināšana | Atrisināt optimizācijas uzdevumu, izmantojot PuLP un CBC |
 | OPT4 | Rezultāta sagatavošana | Atgriezt drukājamo daudzumu, kopējo peļņu un iekārtu noslodzi |
-| OPT5 | Neiespējama risinājuma apstrāde | Atgriezt atbilstošu statusu, ja ierobežojumus nav iespējams izpildīt |
+| OPT5 | Kļūdu apstrāde | Validēt ievaddatus un atgriezt atbilstošu statusu, ja risinātājs nevar apstiprināt optimālu plānu |
 
 Optimizācijas modulis saņem sagatavotus datus no backend un neatkarīgi nepiekļūst datu bāzei.
 
@@ -80,16 +79,14 @@ Tālāk norādīti **piedāvātie API maršruti**, kurus komanda var saskaņot p
 
 | Frontend darbība | API pieprasījums | Backend darbība |
 |---|---|---|
-| Atvērt grāmatu sarakstu | `GET /api/books` | Atgriež grāmatas no DB |
-| Pievienot grāmatu | `POST /api/books` | Validē un saglabā grāmatu |
 | Atvērt pasūtījumus | `GET /api/orders` | Atgriež pasūtījumus |
 | Pievienot pasūtījumu | `POST /api/orders` | Saglabā pasūtījumu |
 | Atvērt iekārtas | `GET /api/machines` | Atgriež iekārtas |
 | Pievienot iekārtu | `POST /api/machines` | Saglabā iekārtu |
 | Iegūt apstrādes laikus | `GET /api/processing-times` | Atgriež apstrādes laikus |
 | Saglabāt apstrādes laiku | `PUT /api/processing-times` | Saglabā vai atjaunina vērtību |
-| Aprēķināt plānu | `POST /api/optimize` | Sagatavo ievaddatus un izsauc optimizāciju |
-| Rediģēt grāmatu | `PUT /api/books/{id}` | Atjaunina grāmatu |
+| Aprēķināt plānu | `POST /api/optimize` | Pārbauda periodu un atlasi, sagatavo ievaddatus un izsauc optimizāciju |
+| Rediģēt pasūtījumu | `PUT /api/orders/{id}` | Atjaunina pasūtījumu |
 | Rediģēt iekārtu | `PUT /api/machines/{id}` | Atjaunina iekārtu |
 
 Plānu saglabāšanas API tiek pievienots, realizējot F12.
@@ -118,14 +115,14 @@ Plānu saglabāšanas API tiek pievienots, realizējot F12.
 
 Pēc komponentu savienošanas jāpārbauda viens pilns scenārijs:
 
-1. Lietotājs pievieno grāmatu un pasūtījumu.
+1. Lietotājs pievieno pasūtījumus, norādot nosaukumus un peļņu par vienību.
 2. Lietotājs pievieno iekārtas un norāda apstrādes laikus.
 3. Backend saglabā un iegūst datus no DB.
-4. Lietotājs palaiž optimizāciju.
+4. Lietotājs atlasa pasūtījumus, norāda periodu un palaiž optimizāciju.
 5. Backend nodod datus optimizācijas modulim.
 6. Optimizācijas modulis atgriež rezultātu.
 7. Frontend attēlo plānu un kopējo peļņu.
-8. Tiek pārbaudīts, vai aprēķins ievēro minimālos tirāžus un iekārtu darbības laika ierobežojumus.
+8. Tiek pārbaudīts, vai aprēķins ievēro iekārtu darbības laika ierobežojumus, ieskaitot apkopi, un tirāžas ir nenegatīvi veseli skaitļi.
 
 Ja šis scenārijs darbojas korekti, sistēmas galvenā funkcionalitāte ir integrēta.
 
@@ -133,4 +130,4 @@ Ja šis scenārijs darbojas korekti, sistēmas galvenā funkcionalitāte ir inte
 
 Labākai plāna uztverei tika izveidots struktūras modelis, kurš vizuāli atspoguļo visas komponentes un to sastāvdaļas.
 
-![Sistēmas struktūras modelis](SistemasStrukturasModelis.svg)
+![Sistēmas struktūras modelis](SistemasStrukturasModelis_v2.svg)
