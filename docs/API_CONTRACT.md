@@ -19,7 +19,7 @@ Example:
 ```json
 {
   "profitPerUnit": 5.5,
-  "availableTime": 80
+  "availableTimePerDay": 8
 }
 ```
 
@@ -30,10 +30,10 @@ Example:
 
 ```text
 profit_per_unit
-available_time
+available_time_per_day
 ```
 
-All API errors use the following format:
+General CRUD API errors use the following format (optimization errors additionally include `status`):
 
 ```json
 {
@@ -43,22 +43,17 @@ All API errors use the following format:
 
 ---
 
-# Implementation status
+# Target endpoints
 
-| Endpoint | Status |
+| Endpoint | Status in revised concept |
 |---|---|
-| `GET /api/health` | Implemented |
-| `GET /api/books` | Implemented |
-| `POST /api/books` | Implemented |
-| `PUT /api/books/{id}` | Implemented |
-| `GET /api/machines` | Implemented |
-| `POST /api/machines` | Implemented |
-| `PUT /api/machines/{id}` | Implemented |
-| `GET /api/orders` | Implemented |
-| `POST /api/orders` | Implemented |
-| `GET /api/processing-times` | Implemented |
-| `PUT /api/processing-times` | Implemented |
-| `POST /api/optimize` | Implemented |
+| `GET /api/health` | Unchanged |
+| `GET /api/orders`, `POST /api/orders`, `PUT /api/orders/{id}` | To adapt / implement |
+| `GET /api/machines`, `POST /api/machines`, `PUT /api/machines/{id}` | To adapt |
+| `GET /api/processing-times`, `PUT /api/processing-times` | To adapt |
+| `POST /api/optimize` | To adapt |
+
+The previous `/api/books` endpoints are removed in the target design.
 
 ---
 
@@ -88,14 +83,14 @@ Checks whether the backend and database connection are available.
 
 ---
 
-# Books
+# Orders
 
-Book object:
+Order object:
 
 ```json
 {
   "id": 1,
-  "name": "Book A",
+  "name": "Order A",
   "profitPerUnit": 5.5
 }
 ```
@@ -104,13 +99,13 @@ Fields:
 
 | Field | Type | Description |
 |---|---|---|
-| `id` | integer | Book identifier |
-| `name` | string | Book name |
+| `id` | integer | Order identifier |
+| `name` | string | Order name |
 | `profitPerUnit` | number | Profit earned per produced unit |
 
-## GET `/api/books`
+## GET `/api/orders`
 
-Returns all books.
+Returns all orders.
 
 ### Response — `200 OK`
 
@@ -118,18 +113,18 @@ Returns all books.
 [
   {
     "id": 1,
-    "name": "Book A",
+    "name": "Order A",
     "profitPerUnit": 5.5
   },
   {
     "id": 2,
-    "name": "Book B",
+    "name": "Order B",
     "profitPerUnit": 8.0
   }
 ]
 ```
 
-If no books exist:
+If no orders exist:
 
 ```json
 []
@@ -137,15 +132,15 @@ If no books exist:
 
 ---
 
-## POST `/api/books`
+## POST `/api/orders`
 
-Creates a new book.
+Creates a new order.
 
 ### Request
 
 ```json
 {
-  "name": "Book A",
+  "name": "Order A",
   "profitPerUnit": 5.5
 }
 ```
@@ -162,7 +157,7 @@ Creates a new book.
 ```json
 {
   "id": 1,
-  "name": "Book A",
+  "name": "Order A",
   "profitPerUnit": 5.5
 }
 ```
@@ -173,7 +168,7 @@ Creates a new book.
 
 ```json
 {
-  "message": "Book name must have at least 2 characters."
+  "message": "Order name must have at least 2 characters."
 }
 ```
 
@@ -191,15 +186,15 @@ Creates a new book.
 
 ---
 
-## PUT `/api/books/{id}`
+## PUT `/api/orders/{id}`
 
-Updates an existing book.
+Updates an existing order.
 
 ### Request
 
 ```json
 {
-  "name": "Updated Book",
+  "name": "Updated Order",
   "profitPerUnit": 7.5
 }
 ```
@@ -209,7 +204,7 @@ Updates an existing book.
 ```json
 {
   "id": 1,
-  "name": "Updated Book",
+  "name": "Updated Order",
   "profitPerUnit": 7.5
 }
 ```
@@ -222,7 +217,7 @@ Updates an existing book.
 
 ```json
 {
-  "message": "Book not found."
+  "message": "Order not found."
 }
 ```
 
@@ -236,7 +231,7 @@ Machine object:
 {
   "id": 1,
   "name": "Printer 1",
-  "availableTime": 80,
+  "availableTimePerDay": 8,
   "continuousPrintingTime": 4,
   "maintenanceTime": 1
 }
@@ -248,7 +243,7 @@ Fields:
 |---|---|---|
 | `id` | integer | Machine identifier |
 | `name` | string | Machine name |
-| `availableTime` | number | Total available time including maintenance |
+| `availableTimePerDay` | number | Daily available time including maintenance |
 | `continuousPrintingTime` | number | Continuous printing limit before maintenance. A stored zero indicates an unconfigured limit. |
 | `maintenanceTime` | number | Duration of one maintenance break |
 
@@ -263,7 +258,7 @@ Returns all machines.
   {
     "id": 1,
     "name": "Printer 1",
-    "availableTime": 80,
+    "availableTimePerDay": 8,
     "continuousPrintingTime": 4,
     "maintenanceTime": 1
   }
@@ -287,7 +282,7 @@ Creates a new machine.
 ```json
 {
   "name": "Printer 1",
-  "availableTime": 80,
+  "availableTimePerDay": 8,
   "continuousPrintingTime": 4,
   "maintenanceTime": 1
 }
@@ -297,8 +292,8 @@ Creates a new machine.
 
 - `name` must be a string;
 - `name` must contain at least 2 characters;
-- `availableTime` must be a number;
-- `availableTime` must be greater than `0`.
+- `availableTimePerDay` must be a number;
+- `availableTimePerDay` must be greater than `0` and at most `24` (hours per day).
 - `continuousPrintingTime` and `maintenanceTime` are optional. A supplied continuous printing limit must be greater than zero. A supplied maintenance duration must be zero or greater.
 - Omitting the settings when creating a machine stores zeros. The machine needs a positive continuous printing limit before optimization can use it.
 
@@ -308,7 +303,7 @@ Creates a new machine.
 {
   "id": 1,
   "name": "Printer 1",
-  "availableTime": 80,
+  "availableTimePerDay": 8,
   "continuousPrintingTime": 4,
   "maintenanceTime": 1
 }
@@ -347,7 +342,7 @@ Updates an existing machine.
 ```json
 {
   "name": "Updated Printer",
-  "availableTime": 100,
+  "availableTimePerDay": 10,
   "continuousPrintingTime": 4,
   "maintenanceTime": 1
 }
@@ -361,7 +356,7 @@ Omitted maintenance settings retain their stored values.
 {
   "id": 1,
   "name": "Updated Printer",
-  "availableTime": 100,
+  "availableTimePerDay": 10,
   "continuousPrintingTime": 4,
   "maintenanceTime": 1
 }
@@ -381,121 +376,15 @@ Omitted maintenance settings retain their stored values.
 
 ---
 
-# Orders
-
-Order object:
-
-```json
-{
-  "id": 1,
-  "bookId": 2,
-  "minQuantity": 100
-}
-```
-
-Fields:
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | integer | Order identifier |
-| `bookId` | integer | ID of the ordered book |
-| `minQuantity` | integer | Minimum quantity that must be produced |
-
-The referenced `bookId` must exist in `books`.
-
-## GET `/api/orders`
-
-Returns all orders.
-
-### Response — `200 OK`
-
-```json
-[
-  {
-    "id": 1,
-    "bookId": 2,
-    "minQuantity": 100
-  }
-]
-```
-
-If no orders exist:
-
-```json
-[]
-```
-
-Results are ordered by `id`.
-
----
-
-## POST `/api/orders`
-
-Creates a new order.
-
-### Request
-
-```json
-{
-  "bookId": 2,
-  "minQuantity": 100
-}
-```
-
-### Validation
-
-- `bookId` must be an integer (strings, booleans and decimals are rejected);
-- referenced book must exist;
-- `minQuantity` must be an integer (strings, booleans and decimals are rejected);
-- `minQuantity` must be greater than `0`;
-- `minQuantity` cannot exceed `2147483647` (PostgreSQL `INTEGER` limit).
-
-### Response — `201 Created`
-
-```json
-{
-  "id": 1,
-  "bookId": 2,
-  "minQuantity": 100
-}
-```
-
-### Possible errors
-
-`400 Bad Request`
-
-```json
-{
-  "message": "Minimum quantity must be greater than 0."
-}
-```
-
-Other `400 Bad Request` messages:
-
-- `"Invalid JSON data."`
-- `"Book ID must be an integer."`
-- `"Minimum quantity must be an integer."`
-- `"Minimum quantity is too large."`
-
-`404 Not Found`
-
-```json
-{
-  "message": "Book not found."
-}
-```
-
----
-
 # Processing Times
 
-A processing time defines how much machine time is required to produce one unit of a specific book on a specific machine.
+A processing time defines how much machine time is required to produce one unit of a specific order on a specific machine.
 
 Processing time object:
 
 ```json
 {
-  "bookId": 1,
+  "orderId": 1,
   "machineId": 2,
   "time": 0.15
 }
@@ -505,11 +394,11 @@ Fields:
 
 | Field | Type | Description |
 |---|---|---|
-| `bookId` | integer | Book identifier |
+| `orderId` | integer | Order identifier |
 | `machineId` | integer | Machine identifier |
 | `time` | number | Processing time per unit |
 
-The combination of `bookId` and `machineId` is unique.
+The combination of `orderId` and `machineId` is unique.
 
 ## GET `/api/processing-times`
 
@@ -520,12 +409,12 @@ Returns all configured processing times.
 ```json
 [
   {
-    "bookId": 1,
+    "orderId": 1,
     "machineId": 1,
     "time": 0.15
   },
   {
-    "bookId": 1,
+    "orderId": 1,
     "machineId": 2,
     "time": 0.2
   }
@@ -538,13 +427,13 @@ If no processing times exist:
 []
 ```
 
-Results are ordered by `bookId`, then `machineId`.
+Results are ordered by `orderId`, then `machineId`.
 
 ---
 
 ## PUT `/api/processing-times`
 
-Creates or updates the processing time for one book-machine pair.
+Creates or updates the processing time for one order-machine pair.
 
 The endpoint uses upsert behaviour:
 
@@ -555,7 +444,7 @@ The endpoint uses upsert behaviour:
 
 ```json
 {
-  "bookId": 1,
+  "orderId": 1,
   "machineId": 2,
   "time": 0.15
 }
@@ -563,8 +452,8 @@ The endpoint uses upsert behaviour:
 
 ### Validation
 
-- `bookId` must be an integer;
-- `bookId` must reference an existing book;
+- `orderId` must be an integer;
+- `orderId` must reference an existing order;
 - `machineId` must be an integer;
 - `machineId` must reference an existing machine;
 - `time` must be a finite JSON number (strings, booleans, `NaN` and `Infinity` are rejected);
@@ -576,7 +465,7 @@ PostgreSQL rounds the converted value to four decimal places in minutes. The res
 
 ```json
 {
-  "bookId": 1,
+  "orderId": 1,
   "machineId": 2,
   "time": 0.15
 }
@@ -595,7 +484,7 @@ PostgreSQL rounds the converted value to four decimal places in minutes. The res
 Other `400 Bad Request` messages:
 
 - `"Invalid JSON data."`
-- `"Book ID must be an integer."`
+- `"Order ID must be an integer."`
 - `"Machine ID must be an integer."`
 - `"Processing time must be a number."`
 - `"Processing time is too large."`
@@ -604,7 +493,7 @@ Other `400 Bad Request` messages:
 
 ```json
 {
-  "message": "Book not found."
+  "message": "Order not found."
 }
 ```
 
@@ -622,7 +511,7 @@ or
 
 The optimization endpoint calculates an optimal printing plan using the information already stored in the database.
 
-The frontend does not send books, machines, orders or processing times directly.
+The frontend sends the selected order IDs and planning dates, not the full order, machine or processing-time records.
 
 Backend flow:
 
@@ -630,6 +519,8 @@ Backend flow:
 POST /api/optimize
         ↓
 Load data from PostgreSQL
+        ↓
+Validate period and selection; calculate total available time
         ↓
 Convert data to optimizer input
         ↓
@@ -644,13 +535,18 @@ Return result to frontend
 
 ### Request
 
-The current frontend sends an empty JSON object:
-
 ```json
-{}
+{
+  "startDate": "2026-12-07",
+  "endDate": "2026-12-13",
+  "orderIds": [1, 2]
+}
 ```
 
-The backend loads required optimization data from PostgreSQL.
+- Dates must be valid ISO calendar dates (`YYYY-MM-DD`); start must not be after end. Both dates are inclusive.
+- `orderIds` is a nonempty array of unique existing integer order IDs.
+- All calendar days count as working days in this draft. The backend multiplies each machine's daily available hours by the number of days, then converts to minutes. Maintenance cycles carry across days.
+- Only selected orders participate. Their quantities may be zero. Every selected order must have explicit processing times for all machines and a positive time on at least one machine.
 
 ---
 
@@ -661,49 +557,22 @@ The backend loads required optimization data from PostgreSQL.
 ```json
 {
   "status": "optimal",
-  "totalProfit": 1450.5,
+  "startDate": "2026-12-07",
+  "endDate": "2026-12-13",
+  "totalProfit": 1250,
   "items": [
-    {
-      "orderId": 1,
-      "bookName": "Book A",
-      "quantity": 120,
-      "profit": 660.0
-    },
-    {
-      "orderId": 2,
-      "bookName": "Book B",
-      "quantity": 100,
-      "profit": 790.5
-    }
+    {"orderId": 1, "orderName": "Order A", "quantity": 250, "profit": 1250},
+    {"orderId": 2, "orderName": "Order B", "quantity": 0, "profit": 0}
   ],
   "machines": [
-    {
-      "machineId": 1,
-      "machineName": "Printer 1",
-      "used": 71,
-      "available": 80,
-      "remaining": 9,
-      "printingTime": 64,
-      "maintenanceCount": 7,
-      "maintenanceTime": 7,
-      "effectivePrintingTime": 72,
-      "utilizationPercent": 88.75
-    },
-    {
-      "machineId": 2,
-      "machineName": "Printer 2",
-      "used": 45,
-      "available": 60,
-      "remaining": 15,
-      "printingTime": 40,
-      "maintenanceCount": 5,
-      "maintenanceTime": 5,
-      "effectivePrintingTime": 53,
-      "utilizationPercent": 75
-    }
+    {"machineId": 1, "machineName": "Printer 1", "used": 56, "available": 56,
+     "remaining": 0, "printingTime": 45, "maintenanceCount": 11, "maintenanceTime": 11,
+     "effectivePrintingTime": 45, "utilizationPercent": 100}
   ]
 }
 ```
+
+Illustrative example: 7 days × 8 h/day; 4 h continuous printing limit and 1 h maintenance; Order A requires 0.18 h/unit and earns 5 EUR/unit, Order B requires the same time and earns less.
 
 Fields:
 
@@ -712,6 +581,7 @@ Fields:
 | Field | Type | Description |
 |---|---|---|
 | `status` | string | Optimization status |
+| `startDate`, `endDate` | string | Inclusive planning dates |
 | `totalProfit` | number | Total profit of the calculated plan |
 | `items` | array | Production plan |
 | `machines` | array | Machine utilization information |
@@ -721,7 +591,7 @@ Fields:
 | Field | Type | Description |
 |---|---|---|
 | `orderId` | integer | Order identifier |
-| `bookName` | string | Book name |
+| `orderName` | string | Order name |
 | `quantity` | integer | Quantity to produce |
 | `profit` | number | Profit generated by this plan item |
 
@@ -744,23 +614,7 @@ Fields:
 
 ## Infeasible optimization
 
-If minimum quantities cannot be produced using the available machine time:
-
-### Response — `200 OK`
-
-```json
-{
-  "status": "infeasible",
-  "message": "The minimum quantities cannot be met with the available machine time."
-}
-```
-
-`infeasible` is returned as a valid optimization result rather than an HTTP error.
-
-This allows the frontend to distinguish between:
-
-- a correctly executed optimization with no feasible solution;
-- an actual backend/API error.
+With valid input, zero production is feasible. A solver result of `infeasible` is unexpected; treat it as a model/solver error (`503`, `solver_error`) rather than a normal business result.
 
 ---
 
@@ -768,13 +622,13 @@ This allows the frontend to distinguish between:
 
 Examples:
 
-- no orders exist;
+- missing or invalid dates, reversed period, empty or unknown order IDs;
 - no machines exist;
 - required processing times are missing;
 - a machine has an unconfigured continuous printing limit;
 - database data is invalid.
 
-Each ordered book requires an explicit processing time for every machine. A stored zero means that the machine is unnecessary for that book.
+Each selected order requires an explicit processing time for every machine. A stored zero means that the machine is unnecessary for that order; at least one processing time must be positive.
 
 ### Response — `400 Bad Request`
 
@@ -789,7 +643,7 @@ Solver responses use the same `status` and `message` fields.
 
 | Status | HTTP response | Meaning |
 |---|---|---|
-| `unbounded` | 422 | A profitable order uses no machine time. |
+| `unbounded` | 422 | Unexpected unbounded solver result; zero resource orders are rejected by input validation. |
 | `solver_error` | 503 | CBC is unavailable, failed, or returned an invalid result. |
 | `not_solved` | 503 | CBC could not prove an optimal plan. |
 
@@ -815,10 +669,8 @@ See the [optimization model](OptimizationModel.md) for the calculation and tests
 The following endpoints are not currently required by the existing frontend:
 
 ```text
-DELETE /api/books/{id}
 DELETE /api/machines/{id}
 DELETE /api/orders/{id}
-PUT /api/orders/{id}
 ```
 
 They may be added later if corresponding functionality is introduced.
