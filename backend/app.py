@@ -157,55 +157,81 @@ def minutes_to_hours(minutes: Decimal | float) -> float:
 
 
 def machine_times(data: dict) -> tuple[Decimal, Decimal | None, Decimal | None]:
-    """Read availability and any provided maintenance settings in API hours."""
+    """Read daily availability and maintenance settings in API hours."""
     times = []
+
     for field, label, optional, zero_allowed, limit in (
-        ("availableTime", "Available time", False, False, 10**12),
+        ("availableTimePerDay", "Available time per day", False, False, 10**12),
         ("continuousPrintingTime", "Continuous printing time", True, False, 10**10),
         ("maintenanceTime", "Maintenance time", True, True, 10**10),
     ):
         if optional and field not in data:
             times.append(None)
             continue
+
         raw = data.get(field)
+
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise ValueError(f"{label} must be a finite number.")
+
         try:
             value = float(raw)
-        except (TypeError, ValueError, OverflowError):
+        except (ValueError, OverflowError):
             raise ValueError(f"{label} must be a finite number.") from None
-        if isinstance(raw, bool) or not math.isfinite(value):
+
+        if not math.isfinite(value):
             raise ValueError(f"{label} must be a finite number.")
+
         if value < 0 or (value == 0 and not zero_allowed):
             minimum = "0 or greater" if zero_allowed else "greater than 0"
             raise ValueError(f"{label} must be {minimum}.")
+
+        if field == "availableTimePerDay" and value > 24:
+            raise ValueError(
+                "Available time per day cannot exceed 24 hours."
+            )
+
         minutes = hours_to_minutes(value)
+
         if minutes >= limit - Decimal("0.005"):
             raise ValueError(f"{label} is too large to store.")
-        minutes = minutes.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        minutes = minutes.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
         if minutes == 0 and not zero_allowed:
             raise ValueError(f"{label} is too small to store.")
+
         times.append(minutes)
+
     return tuple(times)
 
 
 def machine_response(
-    machine_id: int, name: str, available: Decimal, continuous: Decimal, maintenance: Decimal
+    machine_id: int,
+    name: str,
+    available: Decimal,
+    continuous: Decimal,
+    maintenance: Decimal
 ) -> dict:
     """Serialize stored machine times in API hours."""
     return {
         "id": machine_id,
         "name": name,
-        "availableTime": minutes_to_hours(available),
+        "availableTimePerDay": minutes_to_hours(available),
         "continuousPrintingTime": minutes_to_hours(continuous),
         "maintenanceTime": minutes_to_hours(maintenance),
     }
-
 
 @app.get("/api/machines")
 def get_machines():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, name, available_time, continuous_printing_time, maintenance_time
+                SELECT id, name, available_time_per_day,
+                       continuous_printing_time, maintenance_time
                 FROM machines
                 ORDER BY id
             """)
@@ -226,36 +252,9 @@ def add_machine():
             "message": "Machine name must have at least 2 characters."
         }), 400
 
-    try:
-        available, continuous, maintenance = machine_times(data)
-    except ValueError as error:
-        return jsonify({"message": str(error)}), 400
-
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO machines
-                    (name, available_time, continuous_printing_time, maintenance_time)
-                VALUES (%s, %s, COALESCE(%s, 0), COALESCE(%s, 0))
-                RETURNING id, name, available_time, continuous_printing_time, maintenance_time
-                """,
-                (name.strip(), available, continuous, maintenance)
-            )
-            row = cur.fetchone()
-
-    return jsonify(machine_response(*row)), 201
-
-
-@app.put("/api/machines/<int:machine_id>")
-def update_machine(machine_id):
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
-
-    name = data.get("name")
-    if not isinstance(name, str) or len(name.strip()) < 2:
+    if len(name.strip()) > 255:
         return jsonify({
-            "message": "Machine name must have at least 2 characters."
+            "message": "Machine name is too long."
         }), 400
 
     try:
@@ -266,13 +265,54 @@ def update_machine(machine_id):
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
+                INSERT INTO machines
+                    (name, available_time_per_day, continuous_printing_time, maintenance_time)
+                VALUES (%s, %s, COALESCE(%s, 0), COALESCE(%s, 0))
+                RETURNING id, name, available_time_per_day, continuous_printing_time, maintenance_time
+                """,
+                (name.strip(), available, continuous, maintenance)
+            )
+            row = cur.fetchone()
+
+    return jsonify(machine_response(*row)), 201
+
+
+@app.put("/api/machines/<int:machine_id>")
+def update_machine(machine_id):
+    if not 1 <= machine_id <= 2147483647:
+        return jsonify({
+            "message": "Machine not found."
+        }), 404    
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"message": "Invalid JSON data."}), 400
+
+    name = data.get("name")
+    if not isinstance(name, str) or len(name.strip()) < 2:
+        return jsonify({
+            "message": "Machine name must have at least 2 characters."
+        }), 400
+
+    if len(name.strip()) > 255:
+        return jsonify({
+            "message": "Machine name is too long."
+        }), 400
+    
+    try:
+        available, continuous, maintenance = machine_times(data)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
                 UPDATE machines
                 SET name = %s,
-                    available_time = %s,
+                    available_time_per_day = %s,
                     continuous_printing_time = COALESCE(%s, continuous_printing_time),
                     maintenance_time = COALESCE(%s, maintenance_time)
                 WHERE id = %s
-                RETURNING id, name, available_time, continuous_printing_time, maintenance_time
+                RETURNING id, name, available_time_per_day, continuous_printing_time, maintenance_time
                 """,
                 (name.strip(), available, continuous, maintenance, machine_id)
             )
