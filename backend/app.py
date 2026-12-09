@@ -27,204 +27,121 @@ def health():
 
     return jsonify({"status": "ok"})
 
-
-@app.get("/api/books")
-def get_books():
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("""
-                SELECT id, title, profit_per_unit
-                FROM books
-                ORDER BY id
-            """)
-            rows = cur.fetchall()
-
-    books = [
-        {
-            "id": row[0],
-            "name": row[1],
-            "profitPerUnit": float(row[2])
-        }
-        for row in rows
-    ]
-
-    return jsonify(books)
-
-
-@app.post("/api/books")
-def add_book():
-    data = request.get_json(silent=True)
-
+def validate_order(data):
     if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
+        raise ValueError("Invalid JSON data.")
 
     name = data.get("name")
     profit = data.get("profitPerUnit")
 
     if not isinstance(name, str) or len(name.strip()) < 2:
-        return jsonify({
-            "message": "Book name must have at least 2 characters."
-        }), 400
+        raise ValueError(
+            "Order name must have at least 2 characters."
+        )
 
-    try:
-        profit = float(profit)
-    except (TypeError, ValueError):
-        return jsonify({
-            "message": "Profit per unit must be a number."
-        }), 400
+    name = name.strip()
 
-    if profit < 0:
-        return jsonify({
-            "message": "Profit per unit cannot be negative."
-        }), 400
+    if len(name) > 255:
+        raise ValueError("Order name is too long.")
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO books (title, profit_per_unit)
-                VALUES (%s, %s)
-                RETURNING id
-                """,
-                (name.strip(), profit)
-            )
-            book_id = cur.fetchone()[0]
+    if isinstance(profit, bool) or not isinstance(profit, (int, float)):
+        raise ValueError("Profit per unit must be a number.")
 
-    return jsonify({
-        "id": book_id,
-        "name": name.strip(),
-        "profitPerUnit": profit
-    }), 201
+    profit = Decimal(str(profit))
 
-
-@app.put("/api/books/<int:book_id>")
-def update_book(book_id):
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
-
-    name = data.get("name")
-    profit = data.get("profitPerUnit")
-
-    if not isinstance(name, str) or len(name.strip()) < 2:
-        return jsonify({
-            "message": "Book name must have at least 2 characters."
-        }), 400
-
-    try:
-        profit = float(profit)
-    except (TypeError, ValueError):
-        return jsonify({
-            "message": "Profit per unit must be a number."
-        }), 400
+    if not profit.is_finite():
+        raise ValueError("Profit per unit must be a finite number.")
 
     if profit < 0:
-        return jsonify({
-            "message": "Profit per unit cannot be negative."
-        }), 400
+        raise ValueError("Profit per unit cannot be negative.")
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE books
-                SET title = %s,
-                    profit_per_unit = %s
-                WHERE id = %s
-                RETURNING id
-                """,
-                (name.strip(), profit, book_id)
-            )
+    if profit > Decimal("99999999.99"):
+        raise ValueError("Profit per unit is too large.")
 
-            updated = cur.fetchone()
+    profit = profit.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
 
-    if updated is None:
-        return jsonify({"message": "Book not found."}), 404
-
-    return jsonify({
-        "id": book_id,
-        "name": name.strip(),
-        "profitPerUnit": profit
-    })
-
+    return name, profit
 
 @app.get("/api/orders")
 def get_orders():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, book_id, min_quantity
+                SELECT id, name, profit_per_unit
                 FROM orders
                 ORDER BY id
             """)
             rows = cur.fetchall()
 
-    orders = [
+    return jsonify([
         {
             "id": row[0],
-            "bookId": row[1],
-            "minQuantity": row[2]
+            "name": row[1],
+            "profitPerUnit": float(row[2])
         }
         for row in rows
-    ]
-
-    return jsonify(orders)
-
-
-# Upper bound of the PostgreSQL INTEGER column orders.min_quantity.
-MAX_MIN_QUANTITY = 2147483647
-
+    ])
 
 @app.post("/api/orders")
 def add_order():
     data = request.get_json(silent=True)
 
-    if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
-
-    book_id = data.get("bookId")
-    min_quantity = data.get("minQuantity")
-
-    # bool is a subclass of int in Python, so True/False must be rejected explicitly.
-    if not isinstance(book_id, int) or isinstance(book_id, bool):
-        return jsonify({"message": "Book ID must be an integer."}), 400
-
-    if not isinstance(min_quantity, int) or isinstance(min_quantity, bool):
-        return jsonify({
-            "message": "Minimum quantity must be an integer."
-        }), 400
-
-    if min_quantity <= 0:
-        return jsonify({
-            "message": "Minimum quantity must be greater than 0."
-        }), 400
-
-    if min_quantity > MAX_MIN_QUANTITY:
-        return jsonify({"message": "Minimum quantity is too large."}), 400
+    try:
+        name, profit = validate_order(data)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
 
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM books WHERE id = %s", (book_id,))
-            if cur.fetchone() is None:
-                return jsonify({"message": "Book not found."}), 404
-
-            cur.execute(
-                """
-                INSERT INTO orders (book_id, min_quantity)
+            cur.execute("""
+                INSERT INTO orders (name, profit_per_unit)
                 VALUES (%s, %s)
-                RETURNING id
-                """,
-                (book_id, min_quantity)
-            )
-            order_id = cur.fetchone()[0]
+                RETURNING id, name, profit_per_unit
+            """, (name, profit))
+
+            row = cur.fetchone()
 
     return jsonify({
-        "id": order_id,
-        "bookId": book_id,
-        "minQuantity": min_quantity
+        "id": row[0],
+        "name": row[1],
+        "profitPerUnit": float(row[2])
     }), 201
 
+@app.put("/api/orders/<int:order_id>")
+def update_order(order_id):
+    data = request.get_json(silent=True)
+
+    try:
+        name, profit = validate_order(data)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+
+    if not 1 <= order_id <= 2147483647:
+        return jsonify({"message": "Order not found."}), 404
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                UPDATE orders
+                SET name = %s,
+                    profit_per_unit = %s
+                WHERE id = %s
+                RETURNING id, name, profit_per_unit
+            """, (name, profit, order_id))
+
+            row = cur.fetchone()
+
+    if row is None:
+        return jsonify({"message": "Order not found."}), 404
+
+    return jsonify({
+        "id": row[0],
+        "name": row[1],
+        "profitPerUnit": float(row[2])
+    }), 200
 
 MINUTES_PER_HOUR = 60
 

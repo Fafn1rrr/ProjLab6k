@@ -3,13 +3,17 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS printing_plans (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     calculated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    total_profit NUMERIC NOT NULL
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    total_profit NUMERIC NOT NULL,
+    CHECK (end_date >= start_date)
 );
 
 CREATE TABLE IF NOT EXISTS printing_plan_items (
-    plan_id BIGINT NOT NULL REFERENCES printing_plans(id) ON DELETE CASCADE,
+    plan_id BIGINT NOT NULL
+        REFERENCES printing_plans(id) ON DELETE CASCADE,
     order_id INTEGER NOT NULL REFERENCES orders(id),
-    book_name VARCHAR(255) NOT NULL,
+    order_name VARCHAR(255) NOT NULL,
     quantity INTEGER NOT NULL CHECK (quantity >= 0),
     profit NUMERIC NOT NULL,
     PRIMARY KEY (plan_id, order_id)
@@ -27,7 +31,7 @@ CREATE TABLE IF NOT EXISTS printing_plan_machine_usage (
 );
 
 COMMENT ON TABLE printing_plan_items IS
-    'Calculated order quantities, book names and profit saved at calculation time';
+    'Calculated order quantities, order names and profit saved at calculation time';
 
 COMMENT ON TABLE printing_plan_machine_usage IS
     'Machine names and utilization in minutes saved at calculation time';
