@@ -184,7 +184,7 @@ def format_optimization_result(plan, optimizer_data):
         "items": [
             {
                 "orderId": item["order_id"],
-                "bookName": order_names[item["order_id"]],
+                "orderName": order_names[item["order_id"]],
                 "quantity": item["quantity"],
                 "profit": item["profit"],
             }
