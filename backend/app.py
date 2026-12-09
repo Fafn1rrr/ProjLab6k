@@ -1,6 +1,8 @@
 import math
 from decimal import Decimal, ROUND_HALF_UP
 
+from datetime import date
+
 import psycopg
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -27,204 +29,121 @@ def health():
 
     return jsonify({"status": "ok"})
 
-
-@app.get("/api/books")
-def get_books():
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("""
-                SELECT id, title, profit_per_unit
-                FROM books
-                ORDER BY id
-            """)
-            rows = cur.fetchall()
-
-    books = [
-        {
-            "id": row[0],
-            "name": row[1],
-            "profitPerUnit": float(row[2])
-        }
-        for row in rows
-    ]
-
-    return jsonify(books)
-
-
-@app.post("/api/books")
-def add_book():
-    data = request.get_json(silent=True)
-
+def validate_order(data):
     if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
+        raise ValueError("Invalid JSON data.")
 
     name = data.get("name")
     profit = data.get("profitPerUnit")
 
     if not isinstance(name, str) or len(name.strip()) < 2:
-        return jsonify({
-            "message": "Book name must have at least 2 characters."
-        }), 400
+        raise ValueError(
+            "Order name must have at least 2 characters."
+        )
 
-    try:
-        profit = float(profit)
-    except (TypeError, ValueError):
-        return jsonify({
-            "message": "Profit per unit must be a number."
-        }), 400
+    name = name.strip()
 
-    if profit < 0:
-        return jsonify({
-            "message": "Profit per unit cannot be negative."
-        }), 400
+    if len(name) > 255:
+        raise ValueError("Order name is too long.")
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO books (title, profit_per_unit)
-                VALUES (%s, %s)
-                RETURNING id
-                """,
-                (name.strip(), profit)
-            )
-            book_id = cur.fetchone()[0]
+    if isinstance(profit, bool) or not isinstance(profit, (int, float)):
+        raise ValueError("Profit per unit must be a number.")
 
-    return jsonify({
-        "id": book_id,
-        "name": name.strip(),
-        "profitPerUnit": profit
-    }), 201
+    profit = Decimal(str(profit))
 
-
-@app.put("/api/books/<int:book_id>")
-def update_book(book_id):
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
-
-    name = data.get("name")
-    profit = data.get("profitPerUnit")
-
-    if not isinstance(name, str) or len(name.strip()) < 2:
-        return jsonify({
-            "message": "Book name must have at least 2 characters."
-        }), 400
-
-    try:
-        profit = float(profit)
-    except (TypeError, ValueError):
-        return jsonify({
-            "message": "Profit per unit must be a number."
-        }), 400
+    if not profit.is_finite():
+        raise ValueError("Profit per unit must be a finite number.")
 
     if profit < 0:
-        return jsonify({
-            "message": "Profit per unit cannot be negative."
-        }), 400
+        raise ValueError("Profit per unit cannot be negative.")
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE books
-                SET title = %s,
-                    profit_per_unit = %s
-                WHERE id = %s
-                RETURNING id
-                """,
-                (name.strip(), profit, book_id)
-            )
+    if profit > Decimal("99999999.99"):
+        raise ValueError("Profit per unit is too large.")
 
-            updated = cur.fetchone()
+    profit = profit.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
 
-    if updated is None:
-        return jsonify({"message": "Book not found."}), 404
-
-    return jsonify({
-        "id": book_id,
-        "name": name.strip(),
-        "profitPerUnit": profit
-    })
-
+    return name, profit
 
 @app.get("/api/orders")
 def get_orders():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, book_id, min_quantity
+                SELECT id, name, profit_per_unit
                 FROM orders
                 ORDER BY id
             """)
             rows = cur.fetchall()
 
-    orders = [
+    return jsonify([
         {
             "id": row[0],
-            "bookId": row[1],
-            "minQuantity": row[2]
+            "name": row[1],
+            "profitPerUnit": float(row[2])
         }
         for row in rows
-    ]
-
-    return jsonify(orders)
-
-
-# Upper bound of the PostgreSQL INTEGER column orders.min_quantity.
-MAX_MIN_QUANTITY = 2147483647
-
+    ])
 
 @app.post("/api/orders")
 def add_order():
     data = request.get_json(silent=True)
 
-    if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
-
-    book_id = data.get("bookId")
-    min_quantity = data.get("minQuantity")
-
-    # bool is a subclass of int in Python, so True/False must be rejected explicitly.
-    if not isinstance(book_id, int) or isinstance(book_id, bool):
-        return jsonify({"message": "Book ID must be an integer."}), 400
-
-    if not isinstance(min_quantity, int) or isinstance(min_quantity, bool):
-        return jsonify({
-            "message": "Minimum quantity must be an integer."
-        }), 400
-
-    if min_quantity <= 0:
-        return jsonify({
-            "message": "Minimum quantity must be greater than 0."
-        }), 400
-
-    if min_quantity > MAX_MIN_QUANTITY:
-        return jsonify({"message": "Minimum quantity is too large."}), 400
+    try:
+        name, profit = validate_order(data)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
 
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM books WHERE id = %s", (book_id,))
-            if cur.fetchone() is None:
-                return jsonify({"message": "Book not found."}), 404
-
-            cur.execute(
-                """
-                INSERT INTO orders (book_id, min_quantity)
+            cur.execute("""
+                INSERT INTO orders (name, profit_per_unit)
                 VALUES (%s, %s)
-                RETURNING id
-                """,
-                (book_id, min_quantity)
-            )
-            order_id = cur.fetchone()[0]
+                RETURNING id, name, profit_per_unit
+            """, (name, profit))
+
+            row = cur.fetchone()
 
     return jsonify({
-        "id": order_id,
-        "bookId": book_id,
-        "minQuantity": min_quantity
+        "id": row[0],
+        "name": row[1],
+        "profitPerUnit": float(row[2])
     }), 201
 
+@app.put("/api/orders/<int:order_id>")
+def update_order(order_id):
+    data = request.get_json(silent=True)
+
+    try:
+        name, profit = validate_order(data)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+
+    if not 1 <= order_id <= 2147483647:
+        return jsonify({"message": "Order not found."}), 404
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                UPDATE orders
+                SET name = %s,
+                    profit_per_unit = %s
+                WHERE id = %s
+                RETURNING id, name, profit_per_unit
+            """, (name, profit, order_id))
+
+            row = cur.fetchone()
+
+    if row is None:
+        return jsonify({"message": "Order not found."}), 404
+
+    return jsonify({
+        "id": row[0],
+        "name": row[1],
+        "profitPerUnit": float(row[2])
+    }), 200
 
 MINUTES_PER_HOUR = 60
 
@@ -240,55 +159,81 @@ def minutes_to_hours(minutes: Decimal | float) -> float:
 
 
 def machine_times(data: dict) -> tuple[Decimal, Decimal | None, Decimal | None]:
-    """Read availability and any provided maintenance settings in API hours."""
+    """Read daily availability and maintenance settings in API hours."""
     times = []
+
     for field, label, optional, zero_allowed, limit in (
-        ("availableTime", "Available time", False, False, 10**12),
+        ("availableTimePerDay", "Available time per day", False, False, 10**12),
         ("continuousPrintingTime", "Continuous printing time", True, False, 10**10),
         ("maintenanceTime", "Maintenance time", True, True, 10**10),
     ):
         if optional and field not in data:
             times.append(None)
             continue
+
         raw = data.get(field)
+
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise ValueError(f"{label} must be a finite number.")
+
         try:
             value = float(raw)
-        except (TypeError, ValueError, OverflowError):
+        except (ValueError, OverflowError):
             raise ValueError(f"{label} must be a finite number.") from None
-        if isinstance(raw, bool) or not math.isfinite(value):
+
+        if not math.isfinite(value):
             raise ValueError(f"{label} must be a finite number.")
+
         if value < 0 or (value == 0 and not zero_allowed):
             minimum = "0 or greater" if zero_allowed else "greater than 0"
             raise ValueError(f"{label} must be {minimum}.")
+
+        if field == "availableTimePerDay" and value > 24:
+            raise ValueError(
+                "Available time per day cannot exceed 24 hours."
+            )
+
         minutes = hours_to_minutes(value)
+
         if minutes >= limit - Decimal("0.005"):
             raise ValueError(f"{label} is too large to store.")
-        minutes = minutes.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        minutes = minutes.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
         if minutes == 0 and not zero_allowed:
             raise ValueError(f"{label} is too small to store.")
+
         times.append(minutes)
+
     return tuple(times)
 
 
 def machine_response(
-    machine_id: int, name: str, available: Decimal, continuous: Decimal, maintenance: Decimal
+    machine_id: int,
+    name: str,
+    available: Decimal,
+    continuous: Decimal,
+    maintenance: Decimal
 ) -> dict:
     """Serialize stored machine times in API hours."""
     return {
         "id": machine_id,
         "name": name,
-        "availableTime": minutes_to_hours(available),
+        "availableTimePerDay": minutes_to_hours(available),
         "continuousPrintingTime": minutes_to_hours(continuous),
         "maintenanceTime": minutes_to_hours(maintenance),
     }
-
 
 @app.get("/api/machines")
 def get_machines():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, name, available_time, continuous_printing_time, maintenance_time
+                SELECT id, name, available_time_per_day,
+                       continuous_printing_time, maintenance_time
                 FROM machines
                 ORDER BY id
             """)
@@ -309,36 +254,9 @@ def add_machine():
             "message": "Machine name must have at least 2 characters."
         }), 400
 
-    try:
-        available, continuous, maintenance = machine_times(data)
-    except ValueError as error:
-        return jsonify({"message": str(error)}), 400
-
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO machines
-                    (name, available_time, continuous_printing_time, maintenance_time)
-                VALUES (%s, %s, COALESCE(%s, 0), COALESCE(%s, 0))
-                RETURNING id, name, available_time, continuous_printing_time, maintenance_time
-                """,
-                (name.strip(), available, continuous, maintenance)
-            )
-            row = cur.fetchone()
-
-    return jsonify(machine_response(*row)), 201
-
-
-@app.put("/api/machines/<int:machine_id>")
-def update_machine(machine_id):
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"message": "Invalid JSON data."}), 400
-
-    name = data.get("name")
-    if not isinstance(name, str) or len(name.strip()) < 2:
+    if len(name.strip()) > 255:
         return jsonify({
-            "message": "Machine name must have at least 2 characters."
+            "message": "Machine name is too long."
         }), 400
 
     try:
@@ -349,13 +267,54 @@ def update_machine(machine_id):
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
+                INSERT INTO machines
+                    (name, available_time_per_day, continuous_printing_time, maintenance_time)
+                VALUES (%s, %s, COALESCE(%s, 0), COALESCE(%s, 0))
+                RETURNING id, name, available_time_per_day, continuous_printing_time, maintenance_time
+                """,
+                (name.strip(), available, continuous, maintenance)
+            )
+            row = cur.fetchone()
+
+    return jsonify(machine_response(*row)), 201
+
+
+@app.put("/api/machines/<int:machine_id>")
+def update_machine(machine_id):
+    if not 1 <= machine_id <= 2147483647:
+        return jsonify({
+            "message": "Machine not found."
+        }), 404    
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"message": "Invalid JSON data."}), 400
+
+    name = data.get("name")
+    if not isinstance(name, str) or len(name.strip()) < 2:
+        return jsonify({
+            "message": "Machine name must have at least 2 characters."
+        }), 400
+
+    if len(name.strip()) > 255:
+        return jsonify({
+            "message": "Machine name is too long."
+        }), 400
+    
+    try:
+        available, continuous, maintenance = machine_times(data)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
                 UPDATE machines
                 SET name = %s,
-                    available_time = %s,
+                    available_time_per_day = %s,
                     continuous_printing_time = COALESCE(%s, continuous_printing_time),
                     maintenance_time = COALESCE(%s, maintenance_time)
                 WHERE id = %s
-                RETURNING id, name, available_time, continuous_printing_time, maintenance_time
+                RETURNING id, name, available_time_per_day, continuous_printing_time, maintenance_time
                 """,
                 (name.strip(), available, continuous, maintenance, machine_id)
             )
@@ -377,15 +336,15 @@ def get_processing_times():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT book_id, machine_id, processing_time
+                SELECT order_id, machine_id, processing_time
                 FROM processing_times
-                ORDER BY book_id, machine_id
+                ORDER BY order_id, machine_id
             """)
             rows = cur.fetchall()
 
     processing_times = [
         {
-            "bookId": row[0],
+            "orderId": row[0],
             "machineId": row[1],
             "time": minutes_to_hours(row[2])
         }
@@ -402,15 +361,21 @@ def upsert_processing_time():
     if not isinstance(data, dict):
         return jsonify({"message": "Invalid JSON data."}), 400
 
-    book_id = data.get("bookId")
+    order_id = data.get("orderId")
     machine_id = data.get("machineId")
     time = data.get("time")
 
-    if not is_integer_id(book_id):
-        return jsonify({"message": "Book ID must be an integer."}), 400
+    if not is_integer_id(order_id):
+        return jsonify({"message": "Order ID must be an integer."}), 400
 
     if not is_integer_id(machine_id):
         return jsonify({"message": "Machine ID must be an integer."}), 400
+
+    if not 1 <= order_id <= 2147483647:
+        return jsonify({"message": "Order not found."}), 404
+
+    if not 1 <= machine_id <= 2147483647:
+        return jsonify({"message": "Machine not found."}), 404
 
     if not isinstance(time, (int, float)) or isinstance(time, bool):
         return jsonify({"message": "Processing time must be a number."}), 400
@@ -431,9 +396,9 @@ def upsert_processing_time():
 
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM books WHERE id = %s", (book_id,))
+            cur.execute("SELECT 1 FROM orders WHERE id = %s", (order_id,))
             if cur.fetchone() is None:
-                return jsonify({"message": "Book not found."}), 404
+                return jsonify({"message": "Order not found."}), 404
 
             cur.execute("SELECT 1 FROM machines WHERE id = %s", (machine_id,))
             if cur.fetchone() is None:
@@ -443,13 +408,13 @@ def upsert_processing_time():
                 cur.execute(
                     """
                     INSERT INTO processing_times
-                        (book_id, machine_id, processing_time)
+                        (order_id, machine_id, processing_time)
                     VALUES (%s, %s, %s)
-                    ON CONFLICT (book_id, machine_id)
+                    ON CONFLICT (order_id, machine_id)
                     DO UPDATE SET processing_time = EXCLUDED.processing_time
                     RETURNING processing_time
                     """,
-                    (book_id, machine_id, hours_to_minutes(time))
+                    (order_id, machine_id, hours_to_minutes(time))
                 )
             except psycopg.errors.NumericValueOutOfRange:
                 conn.rollback()
@@ -461,28 +426,101 @@ def upsert_processing_time():
             stored_time = cur.fetchone()[0]
 
     return jsonify({
-        "bookId": book_id,
+        "orderId": order_id,
         "machineId": machine_id,
         "time": minutes_to_hours(stored_time)
     })
 
+def validate_optimization_request(data):
+    if not isinstance(data, dict):
+        raise ValueError("Invalid JSON data.")
+
+    start_date = data.get("startDate")
+    end_date = data.get("endDate")
+    order_ids = data.get("orderIds")
+
+    try:
+        if not isinstance(start_date, str):
+            raise ValueError
+
+        if not isinstance(end_date, str):
+            raise ValueError
+
+        start = date.fromisoformat(start_date)
+        end = date.fromisoformat(end_date)
+
+        if start.isoformat() != start_date:
+            raise ValueError
+
+        if end.isoformat() != end_date:
+            raise ValueError
+
+    except ValueError:
+        raise ValueError(
+            "Dates must be valid and use YYYY-MM-DD format."
+        ) from None
+
+    if start > end:
+        raise ValueError(
+            "Start date cannot be after end date."
+        )
+
+    if not isinstance(order_ids, list) or not order_ids:
+        raise ValueError("At least one order is required.")
+
+    if any(
+        not is_integer_id(order_id)
+        or not 1 <= order_id <= 2147483647
+        for order_id in order_ids
+    ):
+        raise ValueError("Invalid order ID.")
+
+    if len(order_ids) != len(set(order_ids)):
+        raise ValueError("Order IDs must be unique.")
+
+    days = (end - start).days + 1
+
+    return start_date, end_date, order_ids, days
 
 @app.post("/api/optimize")
 def optimize_plan():
-    """Run the optimizer using a consistent database snapshot."""
-    if request.get_data() and request.get_json(silent=True) != {}:
-        return jsonify({"message": "Expected an empty JSON object."}), 400
+    """Calculate an optimal plan for selected orders and dates."""
+    data = request.get_json(silent=True)
 
-    with get_connection() as conn:
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        optimizer_data = load_optimizer_input(conn)
+    try:
+        start_date, end_date, order_ids, days = \
+            validate_optimization_request(data)
+
+        with get_connection() as conn:
+            conn.execute(
+                "SET TRANSACTION ISOLATION LEVEL "
+                "REPEATABLE READ READ ONLY"
+            )
+
+            optimizer_data = load_optimizer_input(
+                conn, order_ids, days
+            )
+
+    except ValueError as error:
+        return jsonify({
+            "status": "invalid_input",
+            "message": str(error)
+        }), 400
 
     plan = optimize(
         optimizer_data["orders"],
         optimizer_data["machines"],
-        optimizer_data["processing_times"],
+        optimizer_data["processing_times"]
     )
-    response, status_code = format_optimization_result(plan, optimizer_data)
+
+    response, status_code = format_optimization_result(
+        plan, optimizer_data
+    )
+
+    if response["status"] == "optimal":
+        response["startDate"] = start_date
+        response["endDate"] = end_date
+
     return jsonify(response), status_code
 
 
