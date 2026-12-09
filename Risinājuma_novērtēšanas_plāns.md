@@ -1,227 +1,194 @@
 # Risinājuma novērtēšanas plāns
-**Dokumenta statuss:** Melnraksts  
-## 1. daļa - Funkcionālo prasību novērtēšana
-Lietotāju stāsti ir sadalīti četrās novērtēšanas grupās. Katrai grupai ir viens īss novērtēšanas mērķis un atsevišķi akceptēšanas kritēriji katrai US.
+
+**Mērķis:** Novērtēt drukāšanas plāna aprēķina pareizību, veiktspēju, uzticamību un rezultātu attēlošanas atbilstību, lai pārliecinātos, ka ražošanas plānotājs izvēlētajā periodā var iegūt peļņu maksimizējošu plānu, ievērojot iekārtu darba laika un apkopes ierobežojumus.
+
+## 1. daļa – Funkcionālo prasību novērtēšana
+
+Lietotāju stāsti no [prasību formulējuma](prasibas.md). Katru kritēriju vērtē ar Jā/Nē. US12 ir izvēles funkcija (Could have).
 
 ### Testa dati (references gadījumi)
 
-Visi laiki ir minūtēs; katrai grāmatai ir viens pasūtījums. Visām iekārtām: maksimālais nepārtrauktas drukāšanas laiks **480 min**, apkopes ilgums **60 min**.
+Plānošanas noteikumi: R1–R3 plānošanas periods: 07.12.–11.12.2026. (5 dienas). Visas kalendārās dienas ir darba dienas, abi datumi ir ieskaitīti. Iekārtas perioda sākumā ir gatavas darbam; apkopes cikls starp dienām turpinās. Apkopi veic pēc 480 min drukāšanas pirms turpmākas drukāšanas (ilgums 60 min). Atlasīti visi pasūtījumi, ja nav norādīts citādi.
 
-**Apkopes noteikums** (pēc prasību piemēra): pēc katrām 480 min drukāšanas ir 60 min apkope; pēc pēdējā drukāšanas posma apkope nav vajadzīga. Prasību piemērs: 12 h pieejamas, 4 h drukāšana, 1 h apkope → 4 + 1 + 4 + 1 + 2 = 10 h drukāšanai un 2 h apkopei.
+| Pasūtījums | Peļņa (EUR/gab.) | Druka (min/gab.) | Griešana (min/gab.) | Šūšana (min/gab.) | Apdare (min/gab.) |
+|---|---:|---:|---:|---:|---:|
+| A – Ziemas pasakas | 4,50 | 2 | 0,5 | 1 (R2: 3) | 0,8 |
+| B – Rīgas vēsture | 7,00 | 4 | 1 | 2,5 | 1,5 |
+| C – Programmēšana Python valodā | 5,20 | 3 | 0,8 | 1,5 | 1,2 |
 
-| Grāmata | Peļņa par vienību | Min. tirāža | Druka (min/gab.) | Griešana (min/gab.) | Šūšana (min/gab.) | Apdare (min/gab.) |
-|---|---|---|---|---|---|---|
-| Ziemas pasakas | 4,50 | 200 | 2,0 | 0,5 | 1,0 (R2: **3,0**) | 0,8 |
-| Rīgas vēsture | 7,00 | 100 | 4,0 | 1,0 | 2,5 | 1,5 |
-| Programmēšana Python valodā | 5,20 | 150 | 3,0 | 0,8 | 1,5 | 1,2 |
+| Iekārta | Darba laiks R1 (min/dienā) | Darba laiks R2 (min/dienā) |
+|---|---:|---:|
+| Druka | 480 | 480 |
+| Griešana | 240 | 240 |
+| Šūšana | 360 | 400 |
+| Apdare | 300 | 300 |
 
-| Iekārta | Kopējais laiks R1 | R1: drukāšana / apkope / atlikums | Kopējais laiks R2 | R2: drukāšana / apkope / atlikums |
-|---|---|---|---|---|
-| Druka | 2400 | 2160,0 / 240 / 0,0 | 2400 | 2160,0 / 240 / 0,0 |
-| Griešana | 1200 | 547,5 / 60 / 592,5 | 1200 | 557,6 / 60 / 582,4 |
-| Šūšana | 1800 | 1130,0 / 120 / 550,0 | **2000** | 1820,0 / 180 / 0,0 |
-| Apdare | 1500 | 854,0 / 60 / 586,0 | 1500 | 853,6 / 60 / 586,4 |
 
-| Gadījums | Ziemas pasakas | Rīgas vēsture | Programmēšana Python valodā | Kopējā peļņa |
-|---|---|---|---|---|
-| **R1** (vienkāršs, šaurais posms Druka) | 655 | 100 | 150 | 4427,50 |
-| **R2** (divi šaurie posmi Druka un Šūšana) | 344 | 104 | 352 | 4106,40 |
+R3: R1 dati, bet Drukas darba laiks ir 270 min/dienā (1350 min periodā). Samazināta iekārtas jauda ierobežo tirāžu, bet nerada neizpildāmu uzdevumu.
 
-Abiem gadījumiem ir viens optimālais atrisinājums. Daudzumi ir veseli skaitļi; laiku un peļņu salīdzina ar precizitāti 0,01.
+Kopējais pieejamais laiks ir dienu skaits × darba laiks dienā. Etalona tirāžas noteiktas, neatkarīgi pārlasot visas pieļaujamās veselo skaitļu kombinācijas; katram R1–R3 ir viens optimālais atrisinājums.
 
-**Ko gadījumi atklāj:**
+| Datu kopa | Etalona tirāžas A/B/C (gab.) | Etalona peļņa (EUR) |
+|---|---|---:|
+| R1 | 1080 / 0 / 0 | 4860,00 |
+| R2 | 369 / 3 / 470 | 4125,50 |
+| R3 | 615 / 0 / 0 | 2767,50 |
 
-1. Ja apkope netiek ņemta vērā, R1 dod 775 / 100 / 150 (4967,50), bet R2 dod 374 / 104 / 412.
-2. Ja modelis rēķina ar daļskaitļiem un noapaļo uz leju, R2 dod 345 / 100 / 356 (4103,70, nav optimāls); ja noapaļo uz tuvāko skaitli, R2 dod 345 / 100 / 357, kas pārsniedz Drukas un Šūšanas drukāšanas laiku.
+**Etalona iekārtu noslodze** (drukāšana / apkope / atlikums, min):
 
-**Neizpildāmības variants (R1 dati):** Druka kopējais laiks **1350 min**. Bez apkopes laika pietiktu (minimālajām tirāžām vajag 1250 min drukāšanas), bet ar apkopi drukāšanai paliek tikai 1230 min (480 + 60 + 480 + 60 + 270), tāpēc sagaidāmais statuss ir `infeasible`.
+| Iekārta | R1 | R2 | R3 |
+|---|---|---|---|
+| Druka | 2160 / 240 / 0 | 2160 / 240 / 0 | 1230 / 120 / 0 |
+| Griešana | 540 / 60 / 600 | 563,5 / 60 / 576,5 | 307,5 / 0 / 892,5 |
+| Šūšana | 1080 / 120 / 600 | 1819,5 / 180 / 0,5 | 615 / 60 / 1125 |
+| Apdare | 864 / 60 / 576 | 863,7 / 60 / 576,3 | 492 / 60 / 948 |
+
+**A1:** 07.12.2026. (1 diena); „Testa printeris” (12 h/dienā, 4 h līdz apkopei, 1 h apkope); „Testa pasūtījums” (1 EUR/gab., 1 min/gab.). Etalons: 600 gab., 600 EUR, 600 min drukāšanas, 120 min apkopes, 0 min atlikuma.
+
+**A2:** A1 dati, bet apstrādes laiks ir 721 min/gab. Etalons: `optimal`, 0 gab., 0 EUR, 0 min drukāšanas un apkopes, 720 min atlikuma.
+
+Katru pārbaudi sāk ar norādīto datu kopu vai tukšu testa datubāzi. API laiki ir stundās (minūtes dala ar 60); rezultātu salīdzināšanas pielaide ir 0,01 EUR un 0,01 min (saskarnē 0,01 h, ja attēlo stundas).
 
 ### 1. Datu ievade un pārvaldība
 
-**Mērķis:** Novērtēt, vai lietotājs var ievadīt un pārvaldīt drukāšanas plāna aprēķinam nepieciešamos datus, tostarp iekārtu apkopes parametrus.
+#### Lietotāja stāsts US1 (F1, Must have)
 
-> Šajā grupā pārbauda datu ievadi, saglabāšanu, rediģēšanu un apkopes parametru norādīšanu.
-
-#### US1 - Must have
-
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas pievienot grāmatu pasūtījumus, jo tie ir nepieciešami drukāšanas plāna izveidošanai.
-
-**Saistītā funkcionālā prasība:** F1
+Ražošanas plānotājs vēlas pievienot drukāšanas pasūtījumus, norādot to nosaukumus, jo tie ir nepieciešami drukāšanas plāna izveidošanai.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 1.1 | Izvēloties grāmatu, ievadot min. tirāžu 100 un nospiežot pievienošanas pogu, pasūtījums parādās sarakstā un paliek tur pēc lapas pārlādes | Manuāla pārbaude |
-| 1.2 | Pasūtījumu ar neeksistējošu grāmatu nevar saglabāt, un tiek parādīts kļūdas ziņojums | Automātisks API tests |
-| 1.3 | Pēc trīs pasūtījumu pievienošanas (R1 dati) sarakstā redzami visi trīs ar pareizu grāmatas nosaukumu un min. tirāžu | Manuāla pārbaude |
-| 1.4 | **[K4]** Pēc pasūtījuma saglabāšanas atkārtots `GET /api/orders` atgriež ievadīto grāmatu un minimālo tirāžu bez vērtību zuduma | API pieprasījumu salīdzināšana pirms/pēc saglabāšanas |
+| 1.1 | Pievienojot pasūtījumu „Ziemas pasakas” (A) ar peļņu 4,50 EUR par vienību, pēc lapas pārlādes sarakstā ir viens pasūtījums ar nosaukumu „Ziemas pasakas” un peļņu 4,50 EUR par vienību. | Manuāla pārbaude tukšā testa datubāzē. |
+| 1.2 | Tukšs nosaukums vai nosaukums `A` tiek noraidīts ar kļūdas paziņojumu; ieraksts netiek izveidots. | Manuāla pārbaude ar abiem nederīgajiem nosaukumiem un peļņu 4,50 EUR. |
+| 1.3 | Pēc A pasūtījuma saglabāšanas atkārtota API nolasīšana atgriež nosaukumu „Ziemas pasakas” (K4). | API tests, salīdzinot ievadīto un nolasīto nosaukumu. |
 
-#### US2 - Must have
+#### Lietotāja stāsts US2 (F2, Must have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas norādīt katras grāmatas peļņu par vienību, jo sistēmai ir jāspēj maksimizēt kopējo peļņu.
-
-**Saistītā funkcionālā prasība:** F2
+Ražošanas plānotājs vēlas norādīt katra pasūtījuma peļņu par vienību, jo sistēmai ir jāspēj maksimizēt kopējo peļņu.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 2.1 | Grāmatu ar peļņu 5,50 var saglabāt, un sarakstā redzama vērtība 5,50 | Manuāla pārbaude |
-| 2.2 | Negatīva peļņa (-1) vai teksts tiek noraidīts ar kļūdas ziņojumu, un ieraksts netiek izveidots | Automātisks API tests |
-| 2.3 | **[K5]** Pieprasījums ar peļņu -1 tiek noraidīts ar `4xx` statusu; datubāzē netiek saglabāts nederīgs ieraksts | Automātisks API tests un datubāzes ierakstu pārbaude |
-| 2.4 | **[K4]** Pēc grāmatas saglabāšanas atkārtota API nolasīšana atgriež to pašu peļņu par vienību (atšķirība ≤ 0,01 EUR) | Automātisks API tests |
+| 2.1 | Pievienojot „Testa pasūtījums” ar peļņu 5,50 EUR, sarakstā redzama peļņa 5,50 EUR. | Manuāla pārbaude |
+| 2.2 | Peļņa −1 EUR vai `abc` tiek noraidīta ar HTTP 400; ieraksts netiek izveidots. | API tests |
+| 2.3 | Pēc A pasūtījuma saglabāšanas atkārtota API nolasīšana atgriež peļņu 4,50 EUR par vienību (K4). | API tests ar R1 datiem. |
 
-#### US3 - Must have
+#### Lietotāja stāsts US3 (F3, Must have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas norādīt minimālo drukājamo grāmatu skaitu, jo drukāšanas plānam ir jāievēro pasūtījumu ierobežojumi.
-
-**Saistītā funkcionālā prasība:** F3
+Ražošanas plānotājs vēlas norādīt plānošanas perioda sākuma un beigu datumu un atlasīt pasūtījumus, jo nepieciešams aprēķināt drukāšanas plānu izvēlētajiem pasūtījumiem noteiktā laika periodā.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 3.1 | Min. tirāža pieņem tikai veselu skaitli, lielāku par 0; vērtības 0, -5 un 2,5 tiek noraidītas | Automātisks API tests |
-| 3.2 | Aprēķinātajā plānā katra pasūtījuma daudzums ir vesels skaitlis un ≥ tā min. tirāža | Automātisks tests ar R1 un R2 |
+| 3.1 | Periods 07.12.–11.12.2026. dod 5 dienas, 07.12.–07.12.2026. dod 1 dienu, 12.12.–13.12.2026. dod 2 dienas. | API tests; pārbaudīt Drukas pieejamo laiku R1: 2400, 480 un 960 min. |
+| 3.2 | Apgriezts periods 11.12.–07.12.2026., nederīgs datums 31.02.2026. vai trūkstošs beigu datums tiek noraidīts ar HTTP 400. | API tests |
+| 3.3 | Atlasot tikai B (R1), rezultātā ir tikai B: 540 gab. un 3780 EUR. | Manuāla pārbaude un API tests |
 
-#### US4 - Must have
+#### Lietotāja stāsts US4 (F4, Must have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas norādīt pieejamās drukāšanas iekārtas, jo drukāšanas plānam ir jāņem vērā pieejamās iekārtas.
-
-**Saistītā funkcionālā prasība:** F4
-
-| Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
-|---|---|---|
-| 4.1 | Pievienotā iekārta parādās sarakstā un paliek tur pēc lapas pārlādes | Manuāla pārbaude |
-| 4.2 | Iekārtu ar nosaukumu, kas īsāks par 2 rakstzīmēm, nevar saglabāt, un tiek parādīts kļūdas ziņojums | Automātisks API tests |
-| 4.3 | **[K4]** Pēc iekārtas saglabāšanas atkārtota API nolasīšana atgriež pareizu nosaukumu un kopējo pieejamo laiku | Automātisks API tests, salīdzinot saglabātās vērtības |
-
-#### US5 - Must have
-
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas norādīt katras iekārtas kopējo pieejamo laiku, jo plānošanā jāņem vērā gan drukāšana, gan apkopes pārtraukumi.
-
-**Saistītā funkcionālā prasība:** F5
+Ražošanas plānotājs vēlas norādīt pieejamās drukāšanas iekārtas, jo drukāšanas plānam ir jāņem vērā pieejamās iekārtas.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 5.1 | Kopējais pieejamais laiks pieņem tikai skaitli, lielāku par 0; vērtības 0 un -10 tiek noraidītas | Automātisks API tests |
-| 5.2 | Aprēķinātajā plānā katrai iekārtai drukāšanas laiks + apkopes laiks nepārsniedz kopējo pieejamo laiku | Automātisks tests ar R1 un R2 |
+| 4.1 | Pievienojot „Druka” (8 h/dienā, 8 h līdz apkopei, 1 h apkope), pēc pārlādes sarakstā redzama iekārta ar ievadītajiem datiem. | Manuāla pārbaude |
+| 4.2 | Iekārtas nosaukums `A` tiek noraidīts ar HTTP 400; ieraksts netiek izveidots. | API tests ar pārējiem 4.1. kritērija datiem. |
+| 4.3 | Pēc Drukas iekārtas saglabāšanas atkārtota API nolasīšana atgriež nosaukumu „Druka” un darba laiku 8 h/dienā (K4). | API tests ar 4.1. kritērija datiem. |
 
-#### US6 - Must have
+#### Lietotāja stāsts US5 (F5, Must have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas norādīt katrai grāmatai nepieciešamo iekārtas darbības laiku, jo sistēmai ir jāņem vērā iekārtu noslodze.
-
-**Saistītā funkcionālā prasība:** F6
-
-| Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
-|---|---|---|
-| 6.1 | Katram grāmatas un iekārtas pārim var ievadīt apstrādes laiku, un tas paliek saglabāts pēc lapas pārlādes | Manuāla pārbaude |
-| 6.2 | Atkārtota ievade tam pašam pārim atjaunina vērtību, nevis izveido dublikātu | Automātisks API tests |
-| 6.3 | Negatīvs apstrādes laiks tiek noraidīts ar kļūdas ziņojumu | Automātisks API tests |
-| 6.4 | **[K4]** Pēc apstrādes laika saglabāšanas atkārtota API nolasīšana atgriež to pašu vērtību (pieļaujamā starpība 0,01 min) | Automātisks API tests |
-
-#### US11 - Should have
-
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas rediģēt iepriekš ievadītos grāmatu un iekārtu datus, jo sākotnējā informācija var mainīties.
-
-**Saistītā funkcionālā prasība:** F11
+Ražošanas plānotājs vēlas norādīt katras iekārtas pieejamo darba laiku dienā, jo plānošanā jāņem vērā gan drukāšana, gan apkopes pārtraukumi.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 11.1 | Pēc grāmatas peļņas rediģēšanas jaunā vērtība redzama sarakstā un tiek izmantota nākamajā aprēķinā | Manuāla pārbaude |
-| 11.2 | Pēc iekārtas kopējā laika rediģēšanas jaunā vērtība redzama sarakstā pēc lapas pārlādes | Manuāla pārbaude |
-| 11.3 | Rediģējot neeksistējošu ierakstu, tiek atgriezta kļūda, un dati netiek mainīti | Automātisks API tests |
+| 5.1 | Darba laiks 8 h/dienā tiek pieņemts; 0, −10 un 25 h/dienā tiek noraidītas ar HTTP 400. | API tests ar A1 iekārtu. |
+| 5.2 | R1 un R2 katrai iekārtai drukāšanas un apkopes laiku summa nepārsniedz piecu dienu darba laiku. | Automātisks tests |
 
-#### US13 - Must have
+#### Lietotāja stāsts US6 (F6, Must have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas norādīt katras iekārtas nepārtrauktas drukāšanas laiku līdz obligātajai apkopei un apkopes ilgumu, jo drukāšanas plānā jāņem vērā apkopes radītie pārtraukumi.
-
-**Saistītā funkcionālā prasība:** F13
+Ražošanas plānotājs vēlas norādīt katra pasūtījuma viena eksemplāra izgatavošanai nepieciešamo darbības laiku uz katras iekārtas, jo sistēmai ir jāņem vērā iekārtu noslodze.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 13.1 | Katrai iekārtai var ievadīt nepārtrauktas drukāšanas laiku un apkopes ilgumu, un abas vērtības paliek saglabātas pēc lapas pārlādes | Manuāla pārbaude |
-| 13.2 | Nepārtrauktas drukāšanas laiks pieņem tikai skaitli, lielāku par 0; apkopes ilgums pieņem tikai skaitli, ne mazāku par 0 | Automātisks API tests |
-| 13.3 | Prasību piemērs: viena iekārta ar kopējo laiku 720 min, nepārtrauktu drukāšanu 240 min un apkopi 60 min; viena grāmata (1 min/gab., peļņa 1,00, min. tirāža 1). Plānā ir 600 gab., drukāšanas laiks 600 min, apkopes laiks 120 min, atlikums 0 | Automātisks tests un manuāla pārbaude |
-| 13.4 | **[K4]** Pēc apkopes parametru saglabāšanas API atgriež tās pašas vērtības: 240 min līdz apkopei un 60 min apkopes ilgumu (vai 4 h un 1 h pie API robežas) | Automātisks API tests un atkārtota nolasīšana |
+| 6.1 | Pasūtījumam A ievadot 2 / 0,5 / 1 / 0,8 min (R1), pēc pārlādes redzamas visas četras vērtības. | Manuāla pārbaude |
+| 6.2 | A–Druka apstrādes laiku mainot no 2 uz 3 min, saglabājas viens ieraksts ar 3 min. | API tests ar R1 datiem. |
+| 6.3 | A–Druka laiks −1 min tiek noraidīts ar HTTP 400; saglabātais laiks paliek 2 min. | API tests ar R1 datiem. |
+| 6.4 | Pēc A–Druka apstrādes laika saglabāšanas atkārtota API nolasīšana atgriež 2 min/gab. (K4). | API tests ar R1 datiem. |
+
+#### Lietotāja stāsts US11 (F11, Should have)
+
+Ražošanas plānotājs vēlas rediģēt iepriekš ievadītos pasūtījumu un iekārtu datus, jo sākotnējā informācija var mainīties.
+
+| Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
+|---|---|---|
+| 11.1 | A1 peļņu mainot no 1 uz 2 EUR, pēc pārlādes redzama jaunā peļņa; aprēķins dod 600 gab. un 1200 EUR. | Manuāla pārbaude |
+| 11.2 | A1 iekārtas darba laiku mainot no 12 uz 8 h/dienā, pēc pārlādes redzamas 8 h; aprēķins dod 420 gab. | Manuāla pārbaude |
+| 11.3 | Rediģējot neesošu pasūtījumu ar ID 999999, API atgriež 404; saraksts paliek tukšs. | API tests tukšā datubāzē. |
+
+#### Lietotāja stāsts US13 (F13, Must have)
+
+Ražošanas plānotājs vēlas norādīt katras iekārtas nepārtrauktas drukāšanas laiku līdz obligātajai apkopei un apkopes ilgumu, jo drukāšanas plānā jāņem vērā apkopes radītie pārtraukumi.
+
+| Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
+|---|---|---|
+| 13.1 | A1 iekārtai ievadot 4 h līdz apkopei un 1 h apkopes ilgumu, pēc pārlādes redzamas abas vērtības. | Manuāla pārbaude |
+| 13.2 | Nepārtrauktas drukāšanas laiks 0, −1 h vai `abc` un apkopes ilgums −1 h tiek noraidīti ar HTTP 400; 4 h līdz apkopei un 0 h apkope tiek pieņemti. | API tests ar A1 iekārtu. |
+| 13.3 | A1 aprēķins dod 600 gab., 600 min drukāšanas, 120 min apkopes un 0 min atlikuma. | Automātisks tests |
+| 13.4 | Pēc A1 iekārtas apkopes parametru saglabāšanas atkārtota API nolasīšana atgriež 4 h līdz apkopei un 1 h apkopes ilgumu (K4). | API tests ar A1 datiem. |
 
 ### 2. Drukāšanas plāna optimizācija
 
-**Mērķis:** Novērtēt, vai sistēma aprēķina peļņu maksimizējošu drukāšanas plānu, ievērojot pasūtījumu minimālos daudzumus, iekārtu pieejamo laiku un obligātās apkopes pārtraukumus.
+#### Lietotāja stāsts US7 (F7, Must have)
 
-> Pārbaudēs jāņem vērā, ka iekārtas kopējais pieejamais laiks ietver arī apkopes pārtraukumus.
-
-#### US7 - Must have
-
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas iegūt optimālu drukāšanas plānu, jo nepieciešams maksimizēt peļņu, ievērojot pasūtījumu minimālos daudzumus, iekārtu pieejamo laiku un apkopes pārtraukumus.
-
-**Saistītā funkcionālā prasība:** F7
+Ražošanas plānotājs vēlas iegūt optimālu drukāšanas plānu atlasītajiem pasūtījumiem norādītajā periodā, jo nepieciešams maksimizēt peļņu, ievērojot iekārtu pieejamo laiku un apkopes pārtraukumus.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 7.1 | Ar R1 datiem sistēma atgriež statusu `optimal` un daudzumus 655 / 100 / 150, kopējā peļņa 4427,50 | Automātisks tests un manuāla pārbaude |
-| 7.2 | Ar R2 datiem sistēma atgriež statusu `optimal` un daudzumus 344 / 104 / 352, kopējā peļņa 4106,40 | Automātisks tests |
-| 7.3 | Ja Druka kopējais laiks ir 1350 min (R1 dati), sistēma atgriež statusu `infeasible`, un saskarne rāda saprotamu paziņojumu, nevis tehnisku kļūdu | Automātisks tests un manuāla pārbaude |
-| 7.4 | Ja nav pasūtījumu, iekārtu vai apstrādes laiku, saskarne rāda paziņojumu par trūkstošajiem datiem | Manuāla pārbaude |
-| 7.5 | **[K1]** Visos četros kontrolgadījumos (R1, R2, R3 un A1) statuss un piemērojamās rezultāta vērtības sakrīt ar iepriekš noteikto etalonu (4/4) | Automātiski testi un API rezultātu salīdzināšana |
-| 7.6 | **[K2]** Katram eksperimenta F1–F8 scenārijam `POST /api/optimize` atbildes laika mediāna 10 mērījumos nepārsniedz 3,00 s | API darbības laika mērīšana, fiksējot 10 izsaukumu mediānu katram scenārijam |
-| 7.7 | **[K3]** Atkārtojot katru F1–F8 scenāriju 10 reizes, iegūti vienādi statusi, tirāžas un kopējā peļņa; nav nevienas `5xx` atbildes | Atkārtoti API izsaukumi ar nemainīgiem datiem, salīdzinot JSON rezultātus |
-| 7.8 | **[K5]** Četriem nederīgu datu variantiem API atgriež atbilstošu `4xx` statusu ar saprotamu `message`, nevis `5xx` | Automātiski API negatīvie testi |
+| 7.1 | R1 aprēķinam ir statuss `optimal`, tirāžas 1080 / 0 / 0 un peļņa 4860,00 EUR. | Automātisks tests |
+| 7.2 | R2 aprēķinam ir statuss `optimal`, tirāžas 369 / 3 / 470 un peļņa 4125,50 EUR. | Automātisks tests |
+| 7.3 | A2 aprēķins dod `optimal`, 0 gab. un 0 EUR; atlikums ir 720 min. | Automātisks tests |
+| 7.4 | Tukša pasūtījumu atlase, iekārtu neesamība, trūkstošs vai vienīgais apstrādes laiks 0 tiek noraidīts ar HTTP 400 un kļūdas paziņojumu. | API un manuāla pārbaude; katru A1 datu izmaiņu testēt atsevišķi. |
+| 7.5 | Visos četros kontrolgadījumos R1, R2, R3 un A1 statuss `optimal`, tirāžas, peļņa un iekārtu laiki atbilst 1. daļas etaloniem (4/4; K1). | Automātiski testi un API rezultātu salīdzināšana ar etaloniem. |
+| 7.6 | Katrā E1–E8 kombinācijā API atbildes laika mediāna 10 mērījumos nepārsniedz 3,00 s (K2). | API atbildes laika mērījums, 10 palaišanas katrai kombinācijai. |
+| 7.7 | Katrā E1–E8 kombinācijā visi 10 izsaukumi ir sekmīgi un atgriež vienādus optimizācijas statusus, tirāžas un peļņu; nav `5xx` atbilžu (K3). | Atkārtoti API izsaukumi ar nemainīgiem datiem un JSON rezultātu salīdzināšana. |
+| 7.8 | Četros nederīgas ievades gadījumos (peļņa −1 EUR, apstrādes laiks −1 min, laiks līdz apkopei 0 h, tukša pasūtījumu atlase) API atgriež HTTP 400 ar kļūdas paziņojumu, nevis `5xx` (K5). | API testi ar A1 datiem, katru izmaiņu pārbaudot atsevišķi. |
 
 ### 3. Rezultātu attēlošana
 
-**Mērķis:** Novērtēt, vai sistēma korekti attēlo aprēķināto drukāšanas plānu, kopējo peļņu un iekārtu noslodzi, tostarp apkopes laiku.
+#### Lietotāja stāsts US8 (F8, Must have)
 
-> Šajā grupā pārbauda lietotājam parādītās aprēķina rezultātu vērtības.
-
-#### US8 - Must have
-
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas redzēt, kuras grāmatas un kādā daudzumā ir jādrukā, jo nepieciešams zināt, kurus pasūtījumus ir izdevīgi ražot.
-
-**Saistītā funkcionālā prasība:** F8
+Ražošanas plānotājs vēlas redzēt katra atlasītā pasūtījuma aprēķināto drukājamo daudzumu, jo nepieciešams zināt, kurus pasūtījumus ir izdevīgi ražot.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 8.1 | Pēc aprēķina tabulā katram pasūtījumam ir viena rinda ar grāmatas nosaukumu un drukājamo daudzumu (R1: 655 / 100 / 150) | Manuāla pārbaude |
-| 8.2 | Tabulā redzamie daudzumi sakrīt ar API atbildi | Manuāla pārbaude, salīdzinot ar pārlūka izstrādātāja rīkiem |
-| 8.3 | **[K6]** R1 un R2 gadījumā saskarnē redzamie pasūtījumu daudzumi precīzi sakrīt ar API atbildi | Manuāls UI/API salīdzinājums (2 pārbaudes) |
+| 8.1 | R1 rezultātā redzamas visas trīs pasūtījumu rindas ar nosaukumiem un tirāžām 1080 / 0 / 0. | Manuāla pārbaude |
+| 8.2 | R1 un R2 saskarnē attēlotās tirāžas sakrīt ar API atbildi, ieskaitot nulles vērtības (K6). | Manuāls UI/API salīdzinājums (2 pārbaudes). |
 
-#### US9 - Must have
+#### Lietotāja stāsts US9 (F9, Must have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas redzēt aprēķināto kopējo peļņu, jo nepieciešams novērtēt izveidotā drukāšanas plāna rezultātu.
-
-**Saistītā funkcionālā prasība:** F9
+Ražošanas plānotājs vēlas redzēt aprēķināto kopējo peļņu, jo nepieciešams novērtēt izveidotā drukāšanas plāna rezultātu.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 9.1 | Kopējā peļņa ir vienāda ar Σ(daudzums × peļņa par vienību) | Automātisks tests ar R1 un R2 |
-| 9.2 | Ar R1 datiem saskarnē redzama kopējā peļņa 4427,50 | Manuāla pārbaude |
-| 9.3 | **[K6]** R1 un R2 gadījumā saskarnē redzamā kopējā peļņa sakrīt ar API atbildi (pieļaujamā starpība 0,01) | Manuāls UI/API salīdzinājums (2 pārbaudes) |
+| 9.1 | R1 kopējā peļņa ir 4860,00 EUR un R2 – 4125,50 EUR. | Automātisks tests un manuāls saskarnes salīdzinājums ar etalonu. |
+| 9.2 | R1 un R2 saskarnē attēlotā kopējā peļņa sakrīt ar API atbildi (K6). | Manuāls UI/API salīdzinājums (2 pārbaudes, pielaide 0,01 EUR). |
 
-#### US10 - Should have
+#### Lietotāja stāsts US10 (F10, Should have)
 
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas redzēt katras iekārtas drukāšanas laiku, apkopes laiku un atlikušo pieejamo laiku, jo nepieciešams novērtēt iekārtu noslodzi.
-
-**Saistītā funkcionālā prasība:** F10
+Ražošanas plānotājs vēlas redzēt katras iekārtas drukāšanas laiku, apkopes laiku un atlikušo pieejamo laiku, jo nepieciešams novērtēt iekārtu noslodzi.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 10.1 | Katrai iekārtai redzams drukāšanas laiks, apkopes laiks un atlikušais laiks | Manuāla pārbaude |
-| 10.2 | Ar R1 datiem vērtības sakrīt ar testa datu tabulu (piemēram, Druka 2160,0 / 240 / 0,0) | Automātisks tests un manuāla pārbaude |
-| 10.3 | Katrai iekārtai drukāšanas laiks + apkopes laiks + atlikums = kopējais pieejamais laiks | Automātisks tests ar R1 un R2 |
-| 10.4 | **[K6]** R1 un R2 gadījumā saskarnē norādītas iekārtu noslodzes un apkopes laika mērvienības, un attēlotās vērtības sakrīt ar API atbildi pēc mērvienību saskaņošanas (pieļaujamā starpība 0,01 h, ja UI rāda stundas ar divām zīmēm aiz komata) | Manuāls UI/API salīdzinājums un mērvienību pārbaude (2 pārbaudes) |
+| 10.1 | R1 Drukas iekārtai redzams drukāšanas laiks 2160 min, apkopes laiks 240 min un atlikums 0 min; Griešanai attiecīgi 540, 60 un 600 min. | Manuāla pārbaude |
+| 10.2 | R1 un R2 visām četrām iekārtām drukāšanas laiks atbilst tirāžu un apstrādes laiku reizinājumu summai; apkopes laiks atbilst ciklam, un kopā ar atlikumu iegūst perioda darba laiku. | Automātisks tests pēc apkopes formulas. |
+| 10.3 | R1 un R2 saskarnē attēlotie iekārtu drukāšanas, apkopes un atlikušā laika dati sakrīt ar API atbildi pēc mērvienību saskaņošanas (K6). | Manuāls UI/API salīdzinājums (2 pārbaudes; visas četras iekārtas, pielaide 0,01 h vai 0,01 min atbilstoši attēlotajai mērvienībai). |
 
 ### 4. Drukāšanas plānu saglabāšana (neobligāta)
 
-**Mērķis:** Novērtēt, vai lietotājs var saglabāt un atkārtoti apskatīt iepriekš aprēķinātos drukāšanas plānus.
+#### Lietotāja stāsts US12 (F12, Could have)
 
-> US12 ir Could have. Šo grupu var neiekļaut gala novērtējumā, ja funkcija netiek realizēta.
-
-#### US12 - Could have
-
-**Lietotāja stāsts:** Ražošanas plānotājs vēlas saglabāt un apskatīt iepriekš aprēķinātos drukāšanas plānus, jo tos var būt nepieciešams izmantot vēlāk.
-
-**Saistītā funkcionālā prasība:** F12
+Ražošanas plānotājs vēlas saglabāt un apskatīt iepriekš aprēķinātos drukāšanas plānus, jo tos var būt nepieciešams izmantot vēlāk.
 
 | Nr. | Akceptēšanas kritērijs | Kā pārbaudīsim |
 |---|---|---|
-| 12.1 | Aprēķinātais plāns parādās saglabāto plānu sarakstā un pēc lapas pārlādes atveras ar tiem pašiem daudzumiem un peļņu | Manuāla pārbaude |
-| 12.2 | Pēc grāmatas peļņas rediģēšanas iepriekš saglabātais plāns nemainās | Manuāla pārbaude |
+| 12.1 | Saglabājot R1 plānu, pēc pārlādes to var atvērt ar sākotnējiem datumiem, tirāžām un peļņu 4860 EUR. | Manuāla pārbaude |
+| 12.2 | Pēc R1 plāna saglabāšanas mainot A peļņu uz 5,50 EUR, iepriekšējā plāna tirāžas un peļņa 4860 EUR nemainās. | Manuāla pārbaude |
 
 ---
 
@@ -229,59 +196,69 @@ Abiem gadījumiem ir viens optimālais atrisinājums. Daudzumi ir veseli skaitļ
 
 ### 2.1. Kvalitātes rādītāji
 
-Novērtēšanai izvēlēti projekta vajadzībām atbilstoši **ISO/IEC 25010:2023** kvalitātes raksturlielumi: funkcionālā piemērotība, veiktspēja, uzticamība un mijiedarbība ar lietotāju.
+Rādītāji izvēlēti atbilstoši ISO/IEC 25010:2023 kvalitātes raksturlielumiem. Mērķa vērtības noteiktas pirms mērījumiem.
 
-| Nr. | Rādītājs | Mērs un kā mērīsim | Mērķa vērtība |
-|---|---|---|---|
-| **K1** | Optimizācijas pareizība (funkcionālā piemērotība) | Salīdzināsim R1, R2, R3 un A1 API rezultātus ar zināmajām atbildēm: statusu, tirāžas, peļņu un apkopes laiku | **4/4** pareizi; tirāžas precīzas, skaitlisko vērtību novirze ≤ 0,01 |
-| **K2** | API atbildes laiks (veiktspēja) | `POST /api/optimize` atbildes laika mediāna (s); katrā F1–F8 scenārijā 10 mērījumi | **≤ 3,00 s** katram scenārijam |
-| **K3** | Rezultātu atkārtojamība (uzticamība) | 10 vienādi izsaukumi ar nemainīgiem datiem; salīdzināsim statusu, tirāžas un peļņu | **10/10** vienādi rezultāti katrā scenārijā; **0** servera `5xx` kļūdu |
-| **K4** | Datu saglabāšanas pareizība (funkcionālā piemērotība) | Ar API saglabāsim un atkārtoti nolasīsim 5 datu veidus: peļņu, minimālo tirāžu, iekārtu datus, apstrādes laiku un apkopes parametrus | **5/5** pareizas pārbaudes |
-| **K5** | Nederīgas ievades apstrāde (uzticamība) | 4 negatīvi API testi: peļņa −1, apstrādes laiks −1, darbības laiks līdz apkopei 0, nav pasūtījumu | **4/4** korekti noraidīti; nav `5xx` kļūdu |
-| **K6** | Rezultātu atbilstība saskarnē (mijiedarbība ar lietotāju) | R1 un R2 gadījumā salīdzināsim UI un API tirāžas, peļņu un iekārtu noslodzi/apkopi (6 salīdzinājumi) | **6/6** pareizas pārbaudes, ievērojot attēloto mērvienību precizitāti |
+| Nr. | Rādītājs | Mērs | Mērķa vērtība | Kā mērīsim |
+|---|---|---|---|---|
+| K1 | Optimizācijas pareizība (funkcionālā piemērotība) | Etaloniem atbilstošo kontrolgadījumu skaits | 4/4; tirāžas precīzas, skaitlisko vērtību novirze ≤ 0,01 | Salīdzināt R1, R2, R3 un A1 API rezultātus ar etaloniem: statusu, tirāžas, peļņu un iekārtu laikus (7.5). |
+| K2 | API atbildes laiks (veiktspēja) | `POST /api/optimize` atbildes laika mediāna (s) | ≤ 3,00 s katrai kombinācijai | 10 API atbildes laika mērījumi katrā E1–E8 kombinācijā (7.6). |
+| K3 | Rezultātu atkārtojamība (uzticamība) | Sekmīgo izsaukumu ar vienādiem rezultātiem skaits; servera kļūdu skaits | 10/10 katrā kombinācijā; 0 `5xx` kļūdu | 10 izsaukumi ar nemainīgiem datiem katrā E1–E8 kombinācijā; salīdzināt statusu, tirāžas un peļņu (7.7). |
+| K4 | Datu saglabāšanas pareizība (funkcionālā piemērotība) | Pareizi saglabāto un atkārtoti nolasīto datu veidu skaits | 5/5 | Ar API saglabāt un atkārtoti nolasīt pasūtījuma nosaukumu, peļņu, iekārtas datus (nosaukums un darba laiks dienā), apstrādes laiku un apkopes parametrus (1.3, 2.3, 4.3, 6.4, 13.4). |
+| K5 | Nederīgas ievades apstrāde (uzticamība) | Korekti noraidīto nederīgo pieprasījumu skaits | 4/4; 0 `5xx` kļūdu | API negatīvie testi: peļņa −1 EUR, apstrādes laiks −1 min, laiks līdz apkopei 0 h, tukša pasūtījumu atlase (7.8). |
+| K6 | Rezultātu atbilstība saskarnē (funkcionālā piemērotība) | UI un API rezultātu sakritības pārbaužu skaits | 6/6, ievērojot attēloto mērvienību precizitāti | R1 un R2 salīdzināt tirāžas, peļņu un visu iekārtu noslodzi/apkopi/atlikušo laiku (8.2, 9.2, 10.3). |
 
-**Saikne ar 1. daļu:** papildu akceptēšanas kritērijos jau izmantotas norādes **[K1]–[K6]**. Atsevišķa kolonna ar visu kritēriju numuru uzskaitījumu nav nepieciešama.
 
 ### 2.2. Eksperimenta plāns
 
-**Mērķis:** Novērtēt, kā ražošanas dati un iekārtu apkopes parametri ietekmē optimizācijas rezultātus un API darbības laiku.
-
-**Vide:** Docker Compose, Flask, PostgreSQL, PuLP/CBC; visi mērījumi notiks vienā un tajā pašā konfigurācijā. Katram scenārijam izmantosim atjaunotus testa datus.
+**Mērķis:** Noskaidrot, kā ražošanas dati, plānošanas perioda ilgums un apkopes ilgums ietekmē optimālās tirāžas, peļņu un aprēķina veiktspēju.
 
 **Ieejas mainīgie:**
 
-| Mainīgais | Vērtības |
-|---|---|
-| **D** – ražošanas datu kopa | R1; R2 (1. daļas references dati) |
-| **W** – nepārtrauktas iekārtas darbības laiks | 240; 480 min |
-| **M** – apkopes ilgums | 0; 60 min |
+- D – ražošanas datu kopa: R1, R2.
+- P – plānošanas perioda ilgums: 1 diena (07.12.2026.), 5 dienas (07.12.–11.12.2026.).
+- M – vienas apkopes ilgums visām iekārtām: 0, 60 min.
 
-**Novērtēšanas mēri:** optimizācijas statuss, kopējā peļņa (EUR), saražotie daudzumi (gab.), iekārtu darba/apkopes laiks (min), API atbildes laika mediāna (s) un rezultātu atkārtojamība (/10).
+**Novērtēšanas mēri:**
 
-**Eksperimentu kombinācijas:** 2 × 2 × 2 = **8 scenāriji**. Katram scenārijam veiksim vienu iesildīšanas pieprasījumu un 10 mērījumus. Rezultātu kolonnas aizpildīsim pēc eksperimentiem.
+- Q – aprēķinātās tirāžas A/B/C (gab.).
+- Z – kopējā peļņa (EUR).
+- C – etalonam atbilstošo plānu skaits no 10 (tirāžas, peļņa un iekārtu laiki).
+- T – API atbildes laika mediāna (s, K2).
+- S – sekmīgo izsaukumu skaits no 10, kuru statuss, tirāžas un peļņa sakrīt ar pirmo sekmīgo rezultātu (K3).
 
-| Nr. | D | W (min) | M (min) | Statuss | Peļņa (EUR) | Laika mediāna (s) | Atkārtojamība (/10) |
-|---|---|---:|---:|---|---:|---:|---:|
-| F1 | R1 | 240 | 0 | | | | |
-| F2 | R1 | 240 | 60 | | | | |
-| F3 | R1 | 480 | 0 | | | | |
-| F4 | R1 | 480 | 60 | | | | |
-| F5 | R2 | 240 | 0 | | | | |
-| F6 | R2 | 240 | 60 | | | | |
-| F7 | R2 | 480 | 0 | | | | |
-| F8 | R2 | 480 | 60 | | | | |
+**Plānošanas tabula (2 × 2 × 2 = 8 kombinācijas):**
 
-**Etalonpunkti:** F4 atbilst R1 (4427,50 EUR; 655/100/150 gab.), F8 atbilst R2 (4106,40 EUR; 344/104/352 gab.). Tie ir iepriekš aprēķināti sagaidāmie rezultāti, nevis eksperimentā iegūti mērījumi.
+| Nr. | D | P (dienas) | M (min) | Q (gab.) | Z (EUR) | C (/10) | T (s) | S (/10) |
+|---|---|---:|---:|---|---:|---:|---:|---:|
+| E1 | R1 | 1 | 0 | | | | | |
+| E2 | R1 | 1 | 60 | | | | | |
+| E3 | R1 | 5 | 0 | | | | | |
+| E4 | R1 | 5 | 60 | | | | | |
+| E5 | R2 | 1 | 0 | | | | | |
+| E6 | R2 | 1 | 60 | | | | | |
+| E7 | R2 | 5 | 0 | | | | | |
+| E8 | R2 | 5 | 60 | | | | | |
 
+**Etaloni** (sagaidāmie rezultāti, nevis mērījumi):
+
+| Kombinācija | Tirāžas A/B/C (gab.) | Peļņa (EUR) |
+|---|---|---:|
+| E1, E2 | 240 / 0 / 0 | 1080,00 |
+| E3 | 1200 / 0 / 0 | 5400,00 |
+| E4 (R1) | 1080 / 0 / 0 | 4860,00 |
+| E5, E6 | 79 / 4 / 102 | 913,90 |
+| E7 | 399 / 3 / 530 | 4572,50 |
+| E8 (R2) | 369 / 3 / 470 | 4125,50 |
 
 ### 2.3. Izpildes kārtība
 
-1. Sagatavot R1/R2 testa datus un fiksēt programmatūras versiju un izpildes vidi.
-2. Izpildīt F1–F8 kombinācijas, katru atkārtojot 10 reizes; pierakstīt atbildes laiku un optimizācijas rezultātus.
-3. Veikt papildu K1, K4, K5 un K6 pārbaudes; salīdzināt tās ar iepriekš noteiktajiem mērķiem un 1. daļas akceptēšanas kritērijiem.
-4. Aizpildīt mērījumu tabulas un pēc tam formulēt secinājumus *Projektēšanas pārskata* sadaļā **“Novērtējums”**.
-
-**Piezīme:** šajā dokumenta versijā faktisko mērījumu rezultāti un secinājumi nav obligāti. Mērķa vērtības noteiktas pirms eksperimenta. Iekšējā aprēķinā laiki ir minūtēs; ja API atgriež stundas, salīdzināšanai tos pārveidosim vienādās mērvienībās.
+1. Sagatavot R1 un R2 testa datus un fiksēt datora konfigurāciju, programmatūras versijas un izpildes vidi. Visus mērījumus veikt vienā Docker Compose vidē bez paralēlas slodzes.
+2. Sagatavot E1–E8 eksperimenta kombinācijas atbilstoši plānošanas tabulai, atlasot visus trīs pasūtījumus un norādot attiecīgo plānošanas periodu un apkopes ilgumu. Nepārtrauktas drukāšanas laiks visās kombinācijās ir 480 min.
+3. Pirms katras kombinācijas atjaunot testa datus un veikt vienu iesildīšanas pieprasījumu.
+4. Izpildīt katru kombināciju 10 reizes (kopā 80 mērījumi), reģistrējot tirāžas, kopējo peļņu, iekārtu noslodzi, atbildes statusu un API atbildes laiku. Laiku mērīt no pieprasījuma nosūtīšanas līdz pilnas atbildes saņemšanai (taimauts 30 s). Neveiksmīgus mērījumus neaizstāt.
+5. Salīdzināt visu 10 aprēķinu rezultātus ar iepriekš aprēķinātajiem etaloniem un pārbaudīt iekārtu darba laika un apkopes ierobežojumu ievērošanu. Etalona iekārtu laikus aprēķināt pēc [OptimizationModel.md](docs/OptimizationModel.md) formulas, izmantojot etalona tirāžas un konkrētās kombinācijas periodu un apkopes parametrus.
+6. Aprēķināt novērtēšanas mērus un aizpildīt eksperimenta rezultātu tabulu. Q un Z ierakstīt no pirmā sekmīgā aprēķina; S noteikt, salīdzinot katru sekmīgo rezultātu ar pirmo sekmīgo rezultātu (ja tāda nav, S = 0). Fiksēt `5xx` atbilžu skaitu. T aprēķināt kā 10 atbildes laiku mediānu; ja kāds izsaukums nav sekmīgs, K2 attiecīgajā kombinācijā nav izpildīts.
+7. Veikt K1, K4, K5 un K6 pārbaudes atbilstoši 1. daļas kritērijiem un novērtēt K1–K6 atbilstību noteiktajām mērķa vērtībām.
+8. Formulēt secinājumus Projektēšanas pārskata sadaļā „Novērtējums”.
 
 **Avots:** ISO/IEC 25010:2023; RTU Projektēšanas laboratorija, 14. lekcija “Risinājuma kvalitātes novērtēšana” (2026, 23.–25. slaids).
-
