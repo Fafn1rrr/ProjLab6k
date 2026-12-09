@@ -334,15 +334,15 @@ def get_processing_times():
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT book_id, machine_id, processing_time
+                SELECT order_id, machine_id, processing_time
                 FROM processing_times
-                ORDER BY book_id, machine_id
+                ORDER BY order_id, machine_id
             """)
             rows = cur.fetchall()
 
     processing_times = [
         {
-            "bookId": row[0],
+            "orderId": row[0],
             "machineId": row[1],
             "time": minutes_to_hours(row[2])
         }
@@ -359,15 +359,21 @@ def upsert_processing_time():
     if not isinstance(data, dict):
         return jsonify({"message": "Invalid JSON data."}), 400
 
-    book_id = data.get("bookId")
+    order_id = data.get("orderId")
     machine_id = data.get("machineId")
     time = data.get("time")
 
-    if not is_integer_id(book_id):
-        return jsonify({"message": "Book ID must be an integer."}), 400
+    if not is_integer_id(order_id):
+        return jsonify({"message": "Order ID must be an integer."}), 400
 
     if not is_integer_id(machine_id):
         return jsonify({"message": "Machine ID must be an integer."}), 400
+
+    if not 1 <= order_id <= 2147483647:
+        return jsonify({"message": "Order not found."}), 404
+
+    if not 1 <= machine_id <= 2147483647:
+        return jsonify({"message": "Machine not found."}), 404
 
     if not isinstance(time, (int, float)) or isinstance(time, bool):
         return jsonify({"message": "Processing time must be a number."}), 400
@@ -388,9 +394,9 @@ def upsert_processing_time():
 
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM books WHERE id = %s", (book_id,))
+            cur.execute("SELECT 1 FROM orders WHERE id = %s", (order_id,))
             if cur.fetchone() is None:
-                return jsonify({"message": "Book not found."}), 404
+                return jsonify({"message": "Order not found."}), 404
 
             cur.execute("SELECT 1 FROM machines WHERE id = %s", (machine_id,))
             if cur.fetchone() is None:
@@ -400,13 +406,13 @@ def upsert_processing_time():
                 cur.execute(
                     """
                     INSERT INTO processing_times
-                        (book_id, machine_id, processing_time)
+                        (order_id, machine_id, processing_time)
                     VALUES (%s, %s, %s)
-                    ON CONFLICT (book_id, machine_id)
+                    ON CONFLICT (order_id, machine_id)
                     DO UPDATE SET processing_time = EXCLUDED.processing_time
                     RETURNING processing_time
                     """,
-                    (book_id, machine_id, hours_to_minutes(time))
+                    (order_id, machine_id, hours_to_minutes(time))
                 )
             except psycopg.errors.NumericValueOutOfRange:
                 conn.rollback()
@@ -418,7 +424,7 @@ def upsert_processing_time():
             stored_time = cur.fetchone()[0]
 
     return jsonify({
-        "bookId": book_id,
+        "orderId": order_id,
         "machineId": machine_id,
         "time": minutes_to_hours(stored_time)
     })
