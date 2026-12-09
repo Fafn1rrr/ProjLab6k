@@ -1,6 +1,8 @@
 import math
 from decimal import Decimal, ROUND_HALF_UP
 
+from datetime import date
+
 import psycopg
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -429,23 +431,96 @@ def upsert_processing_time():
         "time": minutes_to_hours(stored_time)
     })
 
+def validate_optimization_request(data):
+    if not isinstance(data, dict):
+        raise ValueError("Invalid JSON data.")
+
+    start_date = data.get("startDate")
+    end_date = data.get("endDate")
+    order_ids = data.get("orderIds")
+
+    try:
+        if not isinstance(start_date, str):
+            raise ValueError
+
+        if not isinstance(end_date, str):
+            raise ValueError
+
+        start = date.fromisoformat(start_date)
+        end = date.fromisoformat(end_date)
+
+        if start.isoformat() != start_date:
+            raise ValueError
+
+        if end.isoformat() != end_date:
+            raise ValueError
+
+    except ValueError:
+        raise ValueError(
+            "Dates must be valid and use YYYY-MM-DD format."
+        ) from None
+
+    if start > end:
+        raise ValueError(
+            "Start date cannot be after end date."
+        )
+
+    if not isinstance(order_ids, list) or not order_ids:
+        raise ValueError("At least one order is required.")
+
+    if any(
+        not is_integer_id(order_id)
+        or not 1 <= order_id <= 2147483647
+        for order_id in order_ids
+    ):
+        raise ValueError("Invalid order ID.")
+
+    if len(order_ids) != len(set(order_ids)):
+        raise ValueError("Order IDs must be unique.")
+
+    days = (end - start).days + 1
+
+    return start_date, end_date, order_ids, days
 
 @app.post("/api/optimize")
 def optimize_plan():
-    """Run the optimizer using a consistent database snapshot."""
-    if request.get_data() and request.get_json(silent=True) != {}:
-        return jsonify({"message": "Expected an empty JSON object."}), 400
+    """Calculate an optimal plan for selected orders and dates."""
+    data = request.get_json(silent=True)
 
-    with get_connection() as conn:
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        optimizer_data = load_optimizer_input(conn)
+    try:
+        start_date, end_date, order_ids, days = \
+            validate_optimization_request(data)
+
+        with get_connection() as conn:
+            conn.execute(
+                "SET TRANSACTION ISOLATION LEVEL "
+                "REPEATABLE READ READ ONLY"
+            )
+
+            optimizer_data = load_optimizer_input(
+                conn, order_ids, days
+            )
+
+    except ValueError as error:
+        return jsonify({
+            "status": "invalid_input",
+            "message": str(error)
+        }), 400
 
     plan = optimize(
         optimizer_data["orders"],
         optimizer_data["machines"],
-        optimizer_data["processing_times"],
+        optimizer_data["processing_times"]
     )
-    response, status_code = format_optimization_result(plan, optimizer_data)
+
+    response, status_code = format_optimization_result(
+        plan, optimizer_data
+    )
+
+    if response["status"] == "optimal":
+        response["startDate"] = start_date
+        response["endDate"] = end_date
+
     return jsonify(response), status_code
 
 
