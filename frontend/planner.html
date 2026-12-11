@@ -6,19 +6,19 @@
   <title>Print Planner</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" rel="stylesheet">
   <link href="style.css" rel="stylesheet">
 </head>
 <body>
 
-  <!-- Sānu izvēlne -->
+  <!-- Sidebar -->
   <nav>
-    <p class="logo"><i class="bi bi-book"></i> Print Planner</p>
+    <p class="logo"><i class="bi bi-printer"></i> Print Planner</p>
     <a href="#dashboard"><i class="bi bi-house-door"></i> Dashboard</a>
-    <a href="#books"><i class="bi bi-book"></i> Books</a>
     <a href="#orders"><i class="bi bi-clipboard-check"></i> Orders</a>
     <a href="#machines"><i class="bi bi-printer"></i> Machines</a>
     <a href="#times"><i class="bi bi-layers"></i> Processing Times</a>
-    <a href="#results"><i class="bi bi-bar-chart"></i> Results</a>
+    <a href="#results"><i class="bi bi-bar-chart"></i> Optimization</a>
   </nav>
 
   <main>
@@ -34,112 +34,98 @@
       </header>
 
       <ul class="stats">
-        <li class="lavender"><i class="bi bi-book"></i><strong id="count-books">0</strong><span>Books</span></li>
         <li class="mint"><i class="bi bi-clipboard-check"></i><strong id="count-orders">0</strong><span>Orders</span></li>
         <li class="pink"><i class="bi bi-printer"></i><strong id="count-machines">0</strong><span>Machines</span></li>
-        <li class="lavender"><i class="bi bi-bar-chart"></i><strong id="count-profit">0.00 €</strong><span>Estimated profit</span></li>
+        <li class="lavender stat-wide"><i class="bi bi-bar-chart"></i><strong id="count-profit">0.00 €</strong><span>Profit of the last calculated plan</span></li>
       </ul>
 
       <article class="hero">
         <hgroup>
-          <h3 class="title">Plan your book printing</h3>
-          <p class="note">Add books, orders and machines, then calculate the optimal printing plan.</p>
+          <h3 class="title">Plan your printing</h3>
+          <p class="note">Add orders and machines, set processing times, then choose a period and calculate the optimal plan.</p>
           <a href="#results" class="btn btn-primary">Calculate Plan <i class="bi bi-arrow-right"></i></a>
         </hgroup>
       </article>
     </section>
 
-    <!-- FE1 + FE8: grāmatas -->
-    <section id="books">
-      <header>
-        <hgroup>
-          <h2 class="title">Books</h2>
-          <p class="note">Manage the list of books and their profit per unit.</p>
-        </hgroup>
-      </header>
-
-      <form data-list="books" novalidate>
-        <input type="hidden" name="id">
-        <label>Book name
-          <input class="form-control" name="name" required minlength="2" maxlength="120" placeholder="Enter book name">
-          <small class="invalid-feedback">Enter a name (at least 2 characters).</small>
-        </label>
-        <label>Profit per unit (€)
-          <input class="form-control" name="profitPerUnit" type="number" min="0" step="0.01" required placeholder="0.00">
-          <small class="invalid-feedback">Enter a profit of 0 or more.</small>
-        </label>
-        <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> <span data-label="Add Book">Add Book</span></button>
-        <button class="btn btn-outline-secondary cancel" type="button" onclick="resetForm(this.form)" hidden>Cancel</button>
-      </form>
-
-      <table class="table">
-        <thead><tr><th>Book name</th><th>Profit per unit</th><th>Actions</th></tr></thead>
-        <tbody id="books-rows"></tbody>
-      </table>
-    </section>
-
-    <!-- FE2: pasūtījumi -->
+    <!-- Orders -->
     <section id="orders">
       <header>
         <hgroup>
           <h2 class="title">Orders</h2>
-          <p class="note">Create print orders for books with minimum quantities.</p>
+          <p class="note">Each order has a name, a profit per unit and a production time per unit on every machine.</p>
         </hgroup>
       </header>
 
-      <form data-list="orders" novalidate>
-        <label>Book
-          <select id="orderBook" class="form-select" name="bookId" required></select>
-          <small class="invalid-feedback">Choose a book.</small>
+      <form id="orderForm" data-list="orders" novalidate>
+        <input type="hidden" name="id">
+        <label>Order name
+          <input class="form-control" name="name" required minlength="2" maxlength="255" placeholder="Enter order name">
+          <small class="invalid-feedback">Enter a name (at least 2 characters).</small>
         </label>
-        <label>Minimum quantity
-          <input class="form-control" name="minQuantity" type="number" min="1" step="1" required placeholder="0">
-          <small class="invalid-feedback">Enter a whole number, 1 or more.</small>
+        <label>Profit per unit (€)
+          <input class="form-control" name="profitPerUnit" type="number" min="0" max="99999999.99" step="0.01" required placeholder="0.00">
+          <small class="invalid-feedback">Enter a profit of 0 or more.</small>
         </label>
-        <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Order</button>
+
+        <fieldset class="times-fields">
+          <legend>Production time per unit (minutes)</legend>
+          <div id="orderTimesFields" class="times-grid"></div>
+        </fieldset>
+
+        <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> <span data-label="Add Order">Add Order</span></button>
+        <button class="btn btn-outline-secondary cancel" type="button" hidden>Cancel</button>
       </form>
 
       <table class="table">
-        <thead><tr><th>Book</th><th>Minimum quantity</th></tr></thead>
+        <thead><tr><th>Order name</th><th>Profit per unit</th><th>Time per unit (min)</th><th>Actions</th></tr></thead>
         <tbody id="orders-rows"></tbody>
       </table>
     </section>
 
-    <!-- FE3 + FE8: iekārtas -->
+    <!-- Machines -->
     <section id="machines">
       <header>
         <hgroup>
           <h2 class="title">Machines</h2>
-          <p class="note">Manage printing machines and their available operating time.</p>
+          <p class="note">Manage printing machines. All machine times are in hours.</p>
         </hgroup>
       </header>
 
-      <form data-list="machines" novalidate>
+      <form id="machineForm" data-list="machines" novalidate>
         <input type="hidden" name="id">
         <label>Machine name
-          <input class="form-control" name="name" required minlength="2" maxlength="120" placeholder="Enter machine name">
+          <input class="form-control" name="name" required minlength="2" maxlength="255" placeholder="Enter machine name">
           <small class="invalid-feedback">Enter a name (at least 2 characters).</small>
         </label>
-        <label>Available operating time (hours)
-          <input class="form-control" name="availableTime" type="number" min="0.01" step="any" required placeholder="0">
+        <label>Available time per day (hours)
+          <input class="form-control" name="availableTimePerDay" type="number" min="0.01" max="24" step="any" required placeholder="8">
+          <small class="invalid-feedback">Enter hours greater than 0 and at most 24.</small>
+        </label>
+        <label>Continuous printing before maintenance (hours)
+          <input class="form-control" name="continuousPrintingTime" type="number" min="0.01" step="any" required placeholder="4">
           <small class="invalid-feedback">Enter hours greater than 0.</small>
         </label>
+        <label>Maintenance duration (hours)
+          <input class="form-control" name="maintenanceTime" type="number" min="0" step="any" required placeholder="1">
+          <small class="invalid-feedback">Enter 0 or more hours.</small>
+        </label>
         <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> <span data-label="Add Machine">Add Machine</span></button>
-        <button class="btn btn-outline-secondary cancel" type="button" onclick="resetForm(this.form)" hidden>Cancel</button>
+        <button class="btn btn-outline-secondary cancel" type="button" hidden>Cancel</button>
       </form>
 
       <table class="table">
-        <thead><tr><th>Machine name</th><th>Operating time (hours)</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Machine name</th><th>Available per day</th><th>Print before maintenance</th><th>Maintenance duration</th><th>Actions</th></tr></thead>
         <tbody id="machines-rows"></tbody>
       </table>
     </section>
 
-    <!-- FE4: apstrādes laiki -->
+    <!-- Processing times -->
     <section id="times">
       <header>
         <hgroup>
           <h2 class="title">Processing Times</h2>
-          <p class="note">Set the processing time (hours) required to print one unit of each book on each machine.</p>
+          <p class="note">Time (in minutes) to produce one unit of each order on each machine. Use 0 if the machine is not needed.</p>
         </hgroup>
       </header>
 
@@ -149,16 +135,33 @@
       </form>
     </section>
 
-    <!-- FE5 + FE6 + FE7 + FE10: optimizācijas rezultāti -->
+    <!-- Optimization -->
     <section id="results">
       <header>
         <hgroup>
-          <h2 class="title">Optimization Results</h2>
-          <p class="note">Calculate the optimal printing plan and view the results.</p>
+          <h2 class="title">Optimization</h2>
+          <p class="note">Choose the planning period and the orders to include, then calculate the plan.</p>
         </hgroup>
       </header>
 
-      <button id="optimizeButton" class="btn btn-primary" onclick="runOptimize()"><i class="bi bi-play"></i> Calculate Optimal Plan</button>
+      <form id="optimizeForm" class="plan-form" novalidate>
+        <label>Start date
+          <input class="form-control" id="startDate" type="date" required>
+        </label>
+        <label>End date
+          <input class="form-control" id="endDate" type="date" required>
+        </label>
+        <p id="periodInfo" class="note period-info"></p>
+
+        <fieldset class="orders-pick">
+          <legend>Orders in the plan</legend>
+          <label class="check select-all"><input type="checkbox" id="selectAll"> Select all</label>
+          <div id="orderPicker"></div>
+        </fieldset>
+
+        <button id="optimizeButton" class="btn btn-primary"><i class="bi bi-play"></i> Calculate Optimal Plan</button>
+      </form>
+
       <p id="planInfo" class="error"></p>
 
       <article id="result" hidden>
@@ -166,6 +169,7 @@
           <i class="bi bi-trophy"></i>
           <p>Total profit</p>
           <strong id="totalProfit"></strong>
+          <small id="planPeriod"></small>
         </aside>
 
         <table class="table">
@@ -181,6 +185,7 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
