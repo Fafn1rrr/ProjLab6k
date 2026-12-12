@@ -65,7 +65,6 @@ nav a:hover { background: var(--pink); }
 
 body:not(:has(section:target)) a[href="#dashboard"],
 body:has(#dashboard:target) a[href="#dashboard"],
-body:has(#books:target) a[href="#books"],
 body:has(#orders:target) a[href="#orders"],
 body:has(#machines:target) a[href="#machines"],
 body:has(#times:target) a[href="#times"],
@@ -79,6 +78,7 @@ main {
   padding: 1.75rem 2rem;
   background: linear-gradient(135deg, #fdf3f6, #f5f0fb);
   border-radius: 0 28px 28px 0;
+  min-width: 0;
 }
 section { display: none; }
 section:target { display: block; }
@@ -92,14 +92,14 @@ section > header {
 }
 
 /* ===== Kartītes ===== */
-form[data-list], .hero, .trophy, .load {
+form[data-list], .plan-form, .hero, .trophy, .load {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 2px 10px rgba(120, 90, 150, .06);
 }
 
-form[data-list] {
+form[data-list], .plan-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -107,7 +107,7 @@ form[data-list] {
   margin-bottom: 1.5rem;
   padding: 1.1rem;
 }
-form[data-list] label {
+form[data-list] label, .plan-form > label {
   display: flex;
   flex-direction: column;
   flex: 1 1 200px;
@@ -131,6 +131,33 @@ form[data-list] label {
 }
 .was-validated .form-control:invalid, .was-validated .form-select:invalid { border-color: #d98a82; }
 .invalid-feedback { color: var(--red); font-weight: 400; }
+
+/* ===== Laika lauki pasūtījuma formā ===== */
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { float: none; width: auto; margin-bottom: .5rem; font-size: .85rem; font-weight: 600; }
+.times-fields { flex: 1 1 100%; }
+.times-grid { display: flex; flex-wrap: wrap; gap: 1rem; }
+.times-grid > label { flex: 1 1 160px; }
+.times-grid > p { margin: 0; }
+
+/* ===== Optimizācijas forma ===== */
+.period-info { flex: 1 1 100%; margin: 0; font-size: .85rem; }
+.orders-pick { flex: 1 1 100%; }
+.check {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex: 0 0 auto !important;
+  align-items: center;
+  gap: .4rem !important;
+  margin: 0 1.25rem .4rem 0;
+  font-weight: 400 !important;
+  font-size: .9rem !important;
+  cursor: pointer;
+}
+.check input { accent-color: var(--purple); }
+.select-all { display: flex !important; margin-bottom: .6rem; font-weight: 600 !important; }
+#orderPicker { display: flex; flex-wrap: wrap; }
+#orderPicker > p { margin: 0; }
 
 /* ===== Pogas ===== */
 .btn { border-radius: 10px; }
@@ -165,6 +192,8 @@ form[data-list] label {
 }
 .table th { --bs-table-bg: var(--lavender); font-size: .85rem; }
 .table th:last-child, td.actions { text-align: right; }
+#timesTable th:last-child { text-align: left; }
+#timesTable input { min-width: 90px; }
 .empty { padding: 1.5rem; text-align: center; color: var(--soft); }
 tr.total td { font-weight: 700; background: var(--lavender); }
 
@@ -195,6 +224,7 @@ button.edit {
   padding: 1.1rem 1.4rem;
   border-radius: 16px;
 }
+.stats .stat-wide { grid-column: 1 / -1; }
 .stats i { grid-area: icon; font-size: 2.4rem; color: var(--purple); }
 .stats strong { grid-area: number; font-family: Georgia, serif; font-size: 1.8rem; }
 .stats span { grid-area: label; color: var(--soft); }
@@ -211,7 +241,8 @@ button.edit {
 }
 
 /* ===== Rezultāti ===== */
-#optimizeButton { display: block; margin: 0 auto 1.5rem; }
+#optimizeButton { display: block; margin: 0 auto; }
+.plan-form #optimizeButton { flex: 1 1 100%; max-width: 280px; }
 
 #result {
   display: grid;
@@ -221,7 +252,8 @@ button.edit {
 }
 .trophy { padding: 1.25rem 1rem; text-align: center; background: var(--pink); }
 .trophy i { font-size: 2.2rem; color: #e3b25c; }
-.trophy strong { font-family: Georgia, serif; font-size: 1.4rem; }
+.trophy strong { display: block; font-family: Georgia, serif; font-size: 1.4rem; }
+.trophy small { display: block; margin-top: .5rem; color: var(--soft); font-size: .75rem; }
 .load { padding: 1rem 1.25rem; }
 .load .subtitle { margin-top: 0; font-size: 1rem; }
 .load ul { margin: 0; padding: 0; list-style: none; }
@@ -245,6 +277,7 @@ progress::-moz-progress-bar { background: var(--sage); }
 
 /* ===== Paziņojumi ===== */
 .error { color: var(--red); }
+#planInfo { text-align: center; }
 #message {
   position: fixed;
   bottom: 1rem;
@@ -266,4 +299,5 @@ progress::-moz-progress-bar { background: var(--sage); }
   nav { flex-direction: row; flex-wrap: wrap; padding-bottom: 1rem; border-radius: 0; }
   main { padding: 1rem; border-radius: 0; }
   .stats, #result { grid-template-columns: 1fr; }
+  .table { display: block; overflow-x: auto; }
 }
