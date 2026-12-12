@@ -1,4 +1,4 @@
-"""Flask API tests using a mocked database and optimizer."""
+"""Flask API tests using a mocked database."""
 import importlib
 from decimal import Decimal as D
 from pathlib import Path
@@ -8,13 +8,19 @@ import pytest
 
 
 @pytest.fixture
-def api(monkeypatch):
+def database_api(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
     module = importlib.import_module('app')
     connection = MagicMock()
     db = connection.__enter__.return_value
     cursor = db.cursor.return_value.__enter__.return_value
     monkeypatch.setattr(module, 'get_connection', lambda: connection)
+    return module, cursor, db
+
+
+@pytest.fixture
+def api(monkeypatch, database_api):
+    module, cursor, db = database_api
     solver = MagicMock()
     monkeypatch.setattr(module, 'optimize', solver)
     return module.app.test_client(), cursor, solver, db
@@ -30,6 +36,26 @@ def set_valid_rows(cursor):
         [(7, D('480'), D('480'), D('60'), 'Printer')],
         [(1, 7, D('2')), (2, 7, D('3'))],
     ]
+
+
+def test_optimize_with_real_solver(database_api):
+    module, cursor, _ = database_api
+    set_valid_rows(cursor)
+    body = valid_request()
+
+    response = module.app.test_client().post('/api/optimize', json=body)
+
+    assert response.status_code == 200
+    assert response.json == {
+        'status': 'optimal', 'startDate': body['startDate'], 'endDate': body['endDate'],
+        'totalProfit': 2025.0,
+        'items': [{'orderId': 1, 'orderName': 'Order A', 'quantity': 450, 'profit': 2025.0},
+                  {'orderId': 2, 'orderName': 'Order B', 'quantity': 0, 'profit': 0.0}],
+        'machines': [{'machineId': 7, 'machineName': 'Printer', 'used': 16.0,
+                      'available': 16.0, 'remaining': 0.0, 'printingTime': 15.0,
+                      'maintenanceCount': 1, 'maintenanceTime': 1.0,
+                      'effectivePrintingTime': 15.0, 'utilizationPercent': 100.0}],
+    }
 
 
 def test_optimize_uses_inclusive_period_selected_orders_and_api_hours(api):

@@ -8,10 +8,10 @@ import pytest
 from backend.optimizer import optimize
 
 
-def make_problem(order_specs, machine_specs, times):
+def make_problem(profits, machine_specs, times):
     orders = [
-        {"id": f"O{i}", "book_id": f"B{i}", "profit_per_unit": profit, "min_quantity": minimum}
-        for i, (profit, minimum) in enumerate(order_specs)
+        {"id": f"O{i}", "profit_per_unit": profit}
+        for i, profit in enumerate(profits)
     ]
     machines = [
         {
@@ -21,7 +21,7 @@ def make_problem(order_specs, machine_specs, times):
         for i, (total, work, maintenance) in enumerate(machine_specs)
     ]
     processing_times = [
-        {"book_id": order["book_id"], "machine_id": machine["id"], "time": time}
+        {"order_id": order["id"], "machine_id": machine["id"], "time": time}
         for order, row in zip(orders, times)
         for machine, time in zip(machines, row)
     ]
@@ -29,7 +29,7 @@ def make_problem(order_specs, machine_specs, times):
 
 
 def test_control_example():
-    orders, machines, times = make_problem([(6, 2), (10, 1)], [(10, 4, 1), (9, 3, 1)], [(1, 1), (2, 1)])
+    orders, machines, times = make_problem([6, 10], [(10, 4, 1), (9, 3, 1)], [(1, 1), (2, 1)])
     plan = optimize(orders, machines, times)
 
     assert plan == {
@@ -57,16 +57,16 @@ def test_control_example():
 
 
 @pytest.mark.parametrize(
-    ("order_specs", "machine_specs", "times"),
+    ("profits", "machine_specs", "times"),
     [
-        ([(6, 1), (10, 1), (4, 1)], [(8, 3, 1), (7, 4, 1)], [(1, 0), (2, 2), (0, 1)]),
-        ([(3, 1), (4, 2)], [(9, 4, 2), (7, 3, 1), (8, 2, 0)], [(3, 1, 1), (1, 2, 2)]),
-        ([(2, 2), (0, 1)], [(5, 5, 1)], [(2,), (0,)]),
-        ([(0, 2)], [(0, 5, 1)], [(0,)]),
+        ([6, 10, 4], [(8, 3, 1), (7, 4, 1)], [(1, 0), (2, 2), (0, 1)]),
+        ([3, 4], [(9, 4, 2), (7, 3, 1), (8, 2, 0)], [(3, 1, 1), (1, 2, 2)]),
+        ([2, 0], [(5, 5, 1)], [(2,), (0,)]),
+        ([0], [(0, 5, 1)], [(0,)]),
     ],
 )
-def test_optimal_profit_matches_exhaustive_search(order_specs, machine_specs, times):
-    plan = optimize(*make_problem(order_specs, machine_specs, times))
+def test_optimal_profit_matches_exhaustive_search(profits, machine_specs, times):
+    plan = optimize(*make_problem(profits, machine_specs, times))
     assert plan["status"] == "optimal"
 
     def fits(quantities):
@@ -78,17 +78,17 @@ def test_optimal_profit_matches_exhaustive_search(order_specs, machine_specs, ti
         return True
 
     domains = [
-        range(minimum, min(
+        range(min(
             (machine[0] // time for machine, time in zip(machine_specs, row) if time),
-            default=minimum,
+            default=0,
         ) + 1)
-        for (_, minimum), row in zip(order_specs, times)
+        for row in times
     ]
     quantities = [item["quantity"] for item in plan["items"]]
     assert all(type(quantity) is int and quantity in domain for quantity, domain in zip(quantities, domains))
     assert fits(quantities)
     assert plan["total_profit"] == max(
-        sum(profit * quantity for (profit, _), quantity in zip(order_specs, candidate))
+        sum(profit * quantity for profit, quantity in zip(profits, candidate))
         for candidate in product(*domains) if fits(candidate)
     )
 
@@ -108,10 +108,11 @@ def test_optimal_profit_matches_exhaustive_search(order_specs, machine_specs, ti
         (0.3, 1, 0, Decimal("0.000000001"), 300000000, 0.3, 0, 0),
         (0.299999999, 1, 0, Decimal("0.000000001"), 299999999, 0.299999999, 0, 0),
         (720, 240, 60, 1, 600, 600, 2, 0),
+        (720, 240, 60, 721, 0, 600, 0, 720),
     ],
 )
 def test_maintenance_boundaries(total, work, service, time, quantity, capacity, count, remaining):
-    plan = optimize(*make_problem([(2, 1)], [(total, work, service)], [(time,)]))
+    plan = optimize(*make_problem([2], [(total, work, service)], [(time,)]))
     assert plan["status"] == "optimal"
     assert plan["items"][0]["quantity"] == quantity
     assert plan["total_profit"] == 2 * quantity
@@ -126,7 +127,7 @@ def test_maintenance_boundaries(total, work, service, time, quantity, capacity, 
 
 
 def test_zero_load_on_available_and_unavailable_machines():
-    plan = optimize(*make_problem([(1, 1)], [(2, 2, 0), (3, 2, 1), (0, 2, 1)], [(1, 0, 0)]))
+    plan = optimize(*make_problem([1], [(2, 2, 0), (3, 2, 1), (0, 2, 1)], [(1, 0, 0)]))
     assert plan["status"] == "optimal"
     for machine, remaining in zip(plan["machines"][1:], (3, 0)):
         assert machine["printing_time"] == machine["used_time"] == machine["maintenance_time"] == 0
@@ -134,45 +135,34 @@ def test_zero_load_on_available_and_unavailable_machines():
         assert machine["remaining_time"] == remaining
 
 
-def test_orders_for_same_book_share_processing_time():
-    orders, machines, times = make_problem([(2, 1), (3, 2)], [(6, 5, 1)], [(1,)])
-    orders[1]["book_id"] = orders[0]["book_id"]
+def test_processing_times_are_keyed_by_order():
+    orders, machines, times = make_problem([2, 3], [(6, 5, 1)], [(1,), (2,)])
+    times.reverse()
     plan = optimize(orders, machines, times)
     assert plan["status"] == "optimal"
-    assert [item["quantity"] for item in plan["items"]] == [1, 4]
+    assert [item["quantity"] for item in plan["items"]] == [5, 0]
 
 
-@pytest.mark.parametrize(
-    ("case", "status"),
-    [
-        ([(3, 1)], "infeasible"),
-        ([(0, 0)], "unbounded"),
-    ],
-)
-def test_infeasible_and_unbounded(case, status):
-    plan = optimize(*make_problem([(2, 2)], [(6, 4, 1), (4, 4, 0)], case))
-    assert plan["status"] == status
+def test_unbounded_profit():
+    plan = optimize(*make_problem([2], [(6, 4, 1), (4, 4, 0)], [(0, 0)]))
+    assert plan["status"] == "unbounded"
     assert set(plan) == {"status", "message"}
 
 
 @pytest.mark.parametrize(
     ("collection", "field", "value"),
     [
-        (0, "id", True), (0, "id", ""), (0, "book_id", 9), (0, "min_quantity", -1),
-        (0, "min_quantity", 0), (0, "min_quantity", True), (0, "min_quantity", 1.5),
+        (0, "id", True), (0, "id", ""), (0, "profit_per_unit", None),
         (0, "profit_per_unit", float("nan")), (0, "profit_per_unit", float("inf")),
         (0, "profit_per_unit", -1), (1, "available_time", -1),
         (1, "continuous_printing_time", 0), (1, "continuous_printing_time", -1),
         (1, "maintenance_time", -1), (1, "maintenance_time", "1"),
         (2, "time", -1), (2, "time", None), (2, "time", False),
-        (2, "machine_id", "unknown"), (2, "book_id", "unknown"),
-        (2, "order_id", "unknown"),
+        (2, "machine_id", "unknown"), (2, "order_id", "unknown"), (2, "order_id", True),
     ],
 )
 def test_invalid_values(collection, field, value):
-    data = make_problem([(2, 1)], [(3, 2, 1)], [(1,)])
-    if field == "order_id":
-        data[collection][0].pop("book_id")
+    data = make_problem([2], [(3, 2, 1)], [(1,)])
     data[collection][0][field] = value
     assert optimize(*data)["status"] == "invalid_input"
 
@@ -180,7 +170,7 @@ def test_invalid_values(collection, field, value):
 @pytest.mark.parametrize("index", range(3))
 @pytest.mark.parametrize("shape", ["empty", "duplicated", "bad_collection", "bad_record", "missing_field"])
 def test_invalid_collections(index, shape):
-    data = list(make_problem([(2, 1)], [(3, 2, 1)], [(1,)]))
+    data = list(make_problem([2], [(3, 2, 1)], [(1,)]))
     if shape == "empty":
         data[index] = []
     elif shape == "duplicated":
@@ -197,25 +187,29 @@ def test_invalid_collections(index, shape):
 
 
 @pytest.mark.parametrize(
-    ("sewing", "available", "expected", "profit"),
+    ("sewing", "available", "expected", "profit", "expected_usage"),
     [
-        (1, [2400, 1200, 1800, 1500], [655, 100, 150], 4427.5),
-        (3, [2400, 1200, 2000, 1500], [344, 104, 352], 4106.4),
-        (1, [1350, 1200, 1800, 1500], None, None),
+        (1, [2400, 1200, 1800, 1500], [1080, 0, 0], 4860,
+         [(2160, 240, 0), (540, 60, 600), (1080, 120, 600), (864, 60, 576)]),
+        (3, [2400, 1200, 2000, 1500], [369, 3, 470], 4125.5,
+         [(2160, 240, 0), (563.5, 60, 576.5), (1819.5, 180, 0.5), (863.7, 60, 576.3)]),
+        (1, [1350, 1200, 1800, 1500], [615, 0, 0], 2767.5,
+         [(1230, 120, 0), (307.5, 0, 892.5), (615, 60, 1125), (492, 60, 948)]),
     ],
 )
-def test_project_reference_cases(sewing, available, expected, profit):
+def test_project_reference_cases(sewing, available, expected, profit, expected_usage):
     plan = optimize(*make_problem(
-        [(4.5, 200), (7, 100), (5.2, 150)],
+        [Decimal("4.50"), Decimal("7.00"), Decimal("5.20")],
         [(total, 480, 60) for total in available],
         [(2, 0.5, sewing, 0.8), (4, 1, 2.5, 1.5), (3, 0.8, 1.5, 1.2)],
     ))
-    if expected is None:
-        assert plan["status"] == "infeasible"
-    else:
-        assert plan["status"] == "optimal"
-        assert [item["quantity"] for item in plan["items"]] == expected
-        assert plan["total_profit"] == profit
+    assert plan["status"] == "optimal"
+    assert [item["quantity"] for item in plan["items"]] == expected
+    assert plan["total_profit"] == profit
+    assert [
+        (machine["printing_time"], machine["maintenance_time"], machine["remaining_time"])
+        for machine in plan["machines"]
+    ] == expected_usage
 
 
 @pytest.mark.parametrize(
@@ -223,6 +217,7 @@ def test_project_reference_cases(sewing, available, expected, profit):
     [
         ("unavailable", "solver_error"),
         ("exception", "solver_error"),
+        ("infeasible", "infeasible"),
         ("not_solved", "not_solved"),
         ("unproven", "not_solved"),
         ("invalid_candidate", "solver_error"),
@@ -234,6 +229,8 @@ def test_solver_failures(monkeypatch, scenario, expected):
             raise pulp.PulpSolverError("CBC failed")
         if scenario == "not_solved":
             return pulp.LpStatusNotSolved
+        if scenario == "infeasible":
+            return pulp.LpStatusInfeasible
         if scenario == "unproven":
             problem.sol_status = pulp.LpSolutionIntegerFeasible
         else:
@@ -244,6 +241,6 @@ def test_solver_failures(monkeypatch, scenario, expected):
 
     monkeypatch.setattr(pulp.PULP_CBC_CMD, "available", lambda _: scenario != "unavailable")
     monkeypatch.setattr(pulp.LpProblem, "solve", solve)
-    plan = optimize(*make_problem([(2, 1)], [(3, 2, 1)], [(1,)]))
+    plan = optimize(*make_problem([2], [(3, 2, 1)], [(1,)]))
     assert plan["status"] == expected
     assert set(plan) == {"status", "message"}
