@@ -15,12 +15,10 @@ QUANTITY_BASE = 10**7
 
 
 class Order(TypedDict):
-    """An order with profit from its book and a mandatory minimum."""
+    """A selected order and its profit per unit."""
 
     id: Identifier
-    book_id: Identifier
     profit_per_unit: Number
-    min_quantity: int
 
 
 class Machine(TypedDict):
@@ -33,9 +31,9 @@ class Machine(TypedDict):
 
 
 class ProcessingTime(TypedDict):
-    """Time in minutes per book and machine pair."""
+    """Time in minutes per order unit on a machine."""
 
-    book_id: Identifier
+    order_id: Identifier
     machine_id: Identifier
     time: Number
 
@@ -123,22 +121,19 @@ def _validate(
     machines: list[Machine] | tuple[Machine, ...],
     processing_times: list[ProcessingTime] | tuple[ProcessingTime, ...],
 ) -> tuple[
-    dict[Identifier, tuple[Identifier, Fraction, int]],
+    dict[Identifier, Fraction],
     dict[Identifier, tuple[Fraction, Fraction, Fraction]],
     dict[tuple[Identifier, Identifier], Fraction],
 ]:
-    """Validate input and index orders, machines and book-machine times."""
+    """Validate input and index order profits, machines and processing times."""
     indexed_orders = {}
     for row in _records(orders, "Orders"):
         order_id = _identifier(row.get("id"), "Order ID")
         if order_id in indexed_orders:
             raise ValueError(f"Duplicate order ID {order_id!r}.")
-        book_id = _identifier(row.get("book_id"), f"Book ID for order {order_id!r}")
-        profit = _number(row.get("profit_per_unit"), f"Profit for order {order_id!r}")
-        minimum = row.get("min_quantity")
-        if type(minimum) is not int or minimum <= 0:
-            raise ValueError(f"Minimum quantity for order {order_id!r} must be a positive integer.")
-        indexed_orders[order_id] = (book_id, profit, minimum)
+        indexed_orders[order_id] = _number(
+            row.get("profit_per_unit"), f"Profit for order {order_id!r}"
+        )
     if not indexed_orders:
         raise ValueError("At least one order is required.")
 
@@ -156,23 +151,22 @@ def _validate(
     if not indexed_machines:
         raise ValueError("At least one machine is required.")
 
-    ordered_books = {order[0] for order in indexed_orders.values()}
     indexed_times = {}
     for row in _records(processing_times, "Processing times"):
-        book_id = _identifier(row.get("book_id"), "Processing time book ID")
+        order_id = _identifier(row.get("order_id"), "Processing time order ID")
         machine_id = _identifier(row.get("machine_id"), "Processing time machine ID")
-        if book_id not in ordered_books:
-            raise ValueError(f"Processing time references unknown ordered book {book_id!r}.")
+        if order_id not in indexed_orders:
+            raise ValueError(f"Processing time references unknown order {order_id!r}.")
         if machine_id not in indexed_machines:
             raise ValueError(f"Processing time references unknown machine {machine_id!r}.")
-        pair = (book_id, machine_id)
+        pair = (order_id, machine_id)
         if pair in indexed_times:
-            raise ValueError(f"Duplicate processing time for book {book_id!r} and machine {machine_id!r}.")
+            raise ValueError(f"Duplicate processing time for order {order_id!r} and machine {machine_id!r}.")
         indexed_times[pair] = _number(row.get("time"), f"Processing time for {pair!r}")
-    for book_id in ordered_books:
+    for order_id in indexed_orders:
         for machine_id in indexed_machines:
-            if (book_id, machine_id) not in indexed_times:
-                raise ValueError(f"Missing processing time for book {book_id!r} and machine {machine_id!r}.")
+            if (order_id, machine_id) not in indexed_times:
+                raise ValueError(f"Missing processing time for order {order_id!r} and machine {machine_id!r}.")
     return indexed_orders, indexed_machines, indexed_times
 
 
@@ -187,14 +181,14 @@ def _integer_coefficients(values: Sequence[Fraction]) -> tuple[list[int], Fracti
 def _build_model(
     profits: list[Fraction],
     processing: list[list[Fraction]],
-    spare_times: list[Fraction],
+    capacities: list[Fraction],
 ) -> tuple[pulp.LpProblem, dict[int, pulp.LpAffineExpression]]:
-    """Build the integer program for quantities above the mandatory minimums."""
+    """Build the integer program for nonnegative order quantities."""
     problem = pulp.LpProblem("PrintingPlan", pulp.LpMaximize)
     decisions = {}
     for index, times in enumerate(zip(*processing)):
         limit = min(
-            (spare // time for spare, time in zip(spare_times, times) if time),
+            (capacity // time for capacity, time in zip(capacities, times) if time),
             default=0,
         )
         if limit == 0:
@@ -205,7 +199,7 @@ def _build_model(
         place = 1
         while limit:
             digit = pulp.LpVariable(
-                f"extra_{index}_{place}", lowBound=0,
+                f"quantity_{index}_{place}", lowBound=0,
                 upBound=min(limit, QUANTITY_BASE - 1), cat=pulp.LpInteger,
             )
             terms[digit] = place
@@ -216,13 +210,13 @@ def _build_model(
     problem += pulp.lpSum(
         coefficient * decision for coefficient, decision in zip(objective, decisions.values())
     )
-    for row, spare in zip(processing, spare_times):
+    for row, capacity in zip(processing, capacities):
         coefficients, unit = _integer_coefficients([row[index] for index in decisions])
         if any(coefficients):
             problem += pulp.lpSum(
                 coefficient * decision
                 for coefficient, decision in zip(coefficients, decisions.values())
-            ) <= spare // unit
+            ) <= capacity // unit
     return problem, decisions
 
 
@@ -257,7 +251,7 @@ def optimize(
     machines: list[Machine] | tuple[Machine, ...],
     processing_times: list[ProcessingTime] | tuple[ProcessingTime, ...],
 ) -> OptimalPlan | OptimizationFailure:
-    """Return a JSON-ready optimal plan or a status and error message."""
+    """Optimize using total machine availability for the period, in minutes."""
     try:
         indexed_orders, indexed_machines, indexed_times = _validate(
             orders, machines, processing_times
@@ -265,24 +259,13 @@ def optimize(
     except (ValueError, ArithmeticError) as error:
         return {"status": "invalid_input", "message": str(error)}
 
-    books = [book for book, _, _ in indexed_orders.values()]
-    profits = [profit for _, profit, _ in indexed_orders.values()]
-    minimums = [minimum for _, _, minimum in indexed_orders.values()]
+    profits = list(indexed_orders.values())
     processing = [
-        [indexed_times[book_id, machine_id] for book_id in books]
+        [indexed_times[order_id, machine_id] for order_id in indexed_orders]
         for machine_id in indexed_machines
     ]
     capacities = [_effective_time(*machine) for machine in indexed_machines.values()]
 
-    spare_times = [
-        capacity - sum(time * minimum for time, minimum in zip(row, minimums))
-        for row, capacity in zip(processing, capacities)
-    ]
-    if any(spare < 0 for spare in spare_times):
-        return {
-            "status": "infeasible",
-            "message": "The minimum quantities cannot be met with the available machine time.",
-        }
     if any(profit > 0 and not any(times) for profit, times in zip(profits, zip(*processing))):
         return {"status": "unbounded", "message": "A profitable order uses no machine time."}
 
@@ -290,7 +273,7 @@ def optimize(
         solver = pulp.PULP_CBC_CMD(msg=False, gapRel=0, gapAbs=0)
         if not solver.available():
             return {"status": "solver_error", "message": "CBC solver is unavailable."}
-        problem, decisions = _build_model(profits, processing, spare_times)
+        problem, decisions = _build_model(profits, processing, capacities)
         status = problem.solve(solver)
         if status == pulp.LpStatusInfeasible:
             return {"status": "infeasible", "message": "CBC reported an infeasible plan."}
@@ -299,7 +282,7 @@ def optimize(
         if status != pulp.LpStatusOptimal or problem.sol_status != pulp.LpSolutionOptimal:
             return {"status": "not_solved", "message": "CBC did not prove an optimal solution."}
 
-        quantities = minimums.copy()
+        quantities = [0] * len(profits)
         for index, decision in decisions.items():
             for variable, place in decision.items():
                 value = variable.value()
