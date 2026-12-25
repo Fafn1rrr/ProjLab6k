@@ -117,7 +117,7 @@ Neveiksmes gadījumā atbilde satur tikai `status` un `message`. HTTP statusi ap
 - Modelis apkopo resursu patēriņu visā periodā. Pasūtījumu secība, operāciju grafiks un pārejas starp iekārtām paliek ārpus modeļa.
 - Ja vairākiem plāniem ir vienāda peļņa, CBC var izvēlēties jebkuru no tiem. Pasūtījumam ar nulles peļņu un nulles resursu patēriņu modulis izvēlas nulles tirāžu.
 - CBC izmanto peldošā komata aritmētiku. Ievades mērogs un koeficientu attiecības var ietekmēt risinātāja skaitlisko precizitāti.
-- Ja iekārtai vēl nav konfigurēts `continuousPrintingTime`, aprēķins atgriež `invalid_input`. To var iestatīt ar iekārtu API. Pašreizējā tīmekļa forma šo parametru nepiedāvā.
+- Ja iekārtai vēl nav konfigurēts `continuousPrintingTime`, aprēķins atgriež `invalid_input`. To var iestatīt iekārtu formā (**Machines**) vai ar iekārtu API.
 
 ## 11. Optimizācijas moduļa izmantošana un testēšana
 

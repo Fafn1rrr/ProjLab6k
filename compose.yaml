@@ -1,8 +1,15 @@
 services:
   web:
     build: .
+    # Secrets come from .env (not in git); see .env.example.
     environment:
-      DATABASE_URL: postgresql://projlab:local-dev-only@db:5432/projlab
+      DATABASE_URL: postgresql://projlab:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@db:5432/projlab
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}
+      PLANNER_USERNAME: ${PLANNER_USERNAME:-}
+      PLANNER_PASSWORD: ${PLANNER_PASSWORD:-}
+      VIEWER_USERNAME: ${VIEWER_USERNAME:-}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-}
     ports:
       - "127.0.0.1:${PROJLAB_PORT:-5002}:5000"
     depends_on:
@@ -23,7 +30,7 @@ services:
     environment:
       POSTGRES_DB: projlab
       POSTGRES_USER: projlab
-      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
     volumes:
       - pgdata:/var/lib/postgresql
       - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro

@@ -18,12 +18,19 @@ def database_api(monkeypatch):
     return module, cursor, db
 
 
+def logged_in_client(module, role='planner'):
+    client = module.app.test_client()
+    with client.session_transaction() as session:
+        session['user'] = {'id': 1, 'username': 'tester', 'role': role}
+    return client
+
+
 @pytest.fixture
 def api(monkeypatch, database_api):
     module, cursor, db = database_api
     solver = MagicMock()
     monkeypatch.setattr(module, 'optimize', solver)
-    return module.app.test_client(), cursor, solver, db
+    return logged_in_client(module), cursor, solver, db
 
 
 def valid_request():
@@ -43,7 +50,7 @@ def test_optimize_with_real_solver(database_api):
     set_valid_rows(cursor)
     body = valid_request()
 
-    response = module.app.test_client().post('/api/optimize', json=body)
+    response = logged_in_client(module).post('/api/optimize', json=body)
 
     assert response.status_code == 200
     assert response.json == {

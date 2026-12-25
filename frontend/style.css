@@ -301,3 +301,29 @@ progress::-moz-progress-bar { background: var(--sage); }
   .stats, #result { grid-template-columns: 1fr; }
   .table { display: block; overflow-x: auto; }
 }
+/* ===== Lietotājs un pieteikšanās ===== */
+.user-box {
+  margin-top: auto;
+  padding: 1rem .5rem 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: .9rem;
+}
+.user-box p { margin-bottom: .5rem; overflow-wrap: anywhere; }
+
+/* Viewer: the server refuses changes; the UI hides the controls for them. */
+body.read-only #orderForm,
+body.read-only #machineForm,
+body.read-only #timesForm > button,
+body.read-only button.edit { display: none; }
+body.read-only #timesTable input { pointer-events: none; background: transparent; border-color: transparent; }
+
+body.login-page {
+  display: block;
+  max-width: 380px;
+  min-height: 0;
+  margin: 10vh auto;
+}
+.login-box { padding: 2rem; border-radius: 28px; }
+.login-box form { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.login-box label { display: grid; gap: .35rem; font-size: .9rem; }
+.login-box #loginError { margin: 1rem 0 0; min-height: 1.5rem; }

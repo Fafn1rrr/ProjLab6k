@@ -48,12 +48,93 @@ General CRUD API errors use the following format (optimization errors additional
 | Endpoint | Status in revised concept |
 |---|---|
 | `GET /api/health` | Unchanged |
-| `GET /api/orders`, `POST /api/orders`, `PUT /api/orders/{id}` | To adapt / implement |
-| `GET /api/machines`, `POST /api/machines`, `PUT /api/machines/{id}` | To adapt |
-| `GET /api/processing-times`, `PUT /api/processing-times` | To adapt |
-| `POST /api/optimize` | To adapt |
+| `POST /api/login`, `POST /api/logout`, `GET /api/me` | Implemented |
+| `GET /api/orders`, `POST /api/orders`, `PUT /api/orders/{id}` | Implemented |
+| `GET /api/machines`, `POST /api/machines`, `PUT /api/machines/{id}` | Implemented |
+| `GET /api/processing-times`, `PUT /api/processing-times` | Implemented |
+| `POST /api/optimize` | Implemented |
 
 The previous `/api/books` endpoints are removed in the target design.
+
+---
+
+# Authentication and roles
+
+Every endpoint except `GET /api/health` and `POST /api/login` requires a login.
+The login creates a session cookie (signed, `HttpOnly`, `SameSite=Lax`, valid for 8 hours).
+The pages (`/`, `/planner.html`, `/app.js`) redirect to `/login.html` without a login.
+
+Roles are checked on the server:
+
+| Role | Read data (`GET`) | Calculate a plan (`POST /api/optimize`) | Change data (`POST`/`PUT` orders, machines, processing times) |
+|---|:---:|:---:|:---:|
+| `planner` | yes | yes | yes |
+| `viewer` | yes | yes | no — `403` |
+
+Users are created from `.env` (`PLANNER_*`, `VIEWER_*`) by `flask --app app seed-users`, which the container runs at start-up.
+The role is stored in the session at login, so a changed role applies after the next login.
+
+Errors for every protected endpoint:
+
+`401 Unauthorized` — no valid session:
+
+```json
+{
+  "message": "Authentication required."
+}
+```
+
+`403 Forbidden` — the role does not allow the change:
+
+```json
+{
+  "message": "You do not have permission to change data."
+}
+```
+
+## POST `/api/login`
+
+### Request
+
+```json
+{
+  "username": "planner",
+  "password": "secret"
+}
+```
+
+### Response — `200 OK`
+
+Sets the session cookie.
+
+```json
+{
+  "username": "planner",
+  "role": "planner"
+}
+```
+
+### Possible errors
+
+| Status | Message |
+|---|---|
+| `400` | `Invalid JSON data.` / `Username and password are required.` |
+| `401` | `Invalid username or password.` (the same for an unknown user and a wrong password) |
+
+## POST `/api/logout`
+
+Ends the session. Response: `204 No Content` without a body.
+
+## GET `/api/me`
+
+### Response — `200 OK`
+
+```json
+{
+  "username": "planner",
+  "role": "planner"
+}
+```
 
 ---
 
@@ -657,7 +738,10 @@ See the [optimization model](OptimizationModel.md) for the calculation and tests
 |---|---|
 | `200 OK` | Request completed successfully |
 | `201 Created` | New resource created successfully |
+| `204 No Content` | Logout completed |
 | `400 Bad Request` | Invalid request or data |
+| `401 Unauthorized` | Not logged in, or wrong username or password |
+| `403 Forbidden` | Logged in, but the role does not allow the change |
 | `404 Not Found` | Requested resource does not exist |
 | `422 Unprocessable Content` | The optimization objective is unbounded |
 | `503 Service Unavailable` | Database/backend configuration problem |

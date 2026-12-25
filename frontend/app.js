@@ -32,6 +32,12 @@ async function request(method, url, body) {
     body: body ? JSON.stringify(body) : undefined
   }).catch(() => { throw new Error('Could not connect to the server.'); });
 
+  // Session expired or not logged in: go to the login page.
+  if (response.status === 401) {
+    window.location.href = '/login.html';
+    throw new Error('Please sign in.');
+  }
+
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error((result && result.message) || 'Server error (' + response.status + ').');
   return result;
@@ -452,9 +458,33 @@ function showPlan(plan) {
     Remaining: ${hours(m.remaining)} of ${hours(m.available)}</small></li>`).join('');
 }
 
+/* ===== User and role ===== */
+
+// The server checks every request; the UI only hides what a viewer cannot do.
+async function loadUser() {
+  try {
+    const user = await request('GET', '/me');
+    $('userName').textContent = user.username;
+    $('userRole').textContent = user.role;
+    document.body.classList.toggle('read-only', user.role !== 'planner');
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+$('logoutButton').onclick = async function () {
+  try {
+    await request('POST', '/logout');
+  } catch (error) {
+    // Logged out already or server unreachable: go to the login page anyway.
+  }
+  window.location.href = '/login.html';
+};
+
 /* ===== Start ===== */
 
 (function init() {
+  loadUser();
   const today = new Date();
   const weekLater = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6);
   setupDatePicker('startDate');

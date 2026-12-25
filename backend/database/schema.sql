@@ -29,6 +29,21 @@ CREATE TABLE IF NOT EXISTS processing_times (
     PRIMARY KEY (order_id, machine_id)
 );
 
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username VARCHAR(64) NOT NULL UNIQUE
+        CHECK (char_length(btrim(username)) >= 3),
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(16) NOT NULL
+        CHECK (role IN ('planner', 'viewer'))
+);
+
+COMMENT ON TABLE users IS
+    'Application users; created from .env by "flask --app app seed-users"';
+
+COMMENT ON COLUMN users.role IS
+    'planner: reads and changes data; viewer: reads data and calculates plans';
+
 COMMENT ON COLUMN machines.available_time_per_day IS
     'Available machine time per day in minutes';
 

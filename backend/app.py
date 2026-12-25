@@ -1,20 +1,48 @@
 import math
+import os
+import secrets
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
-
-from datetime import date
+from pathlib import Path
 
 import psycopg
 from flask import Flask, jsonify, request, send_from_directory
 
+from auth import bp as auth_bp, check_access, seed_users_command
 from db import DatabaseConfigurationError, get_connection
 from optimizer import optimize
 from optimization_service import load_optimizer_input, format_optimization_result
 
+# In Docker the frontend is copied next to app.py; in the repository it is ../frontend.
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = (
+    BASE_DIR / "frontend"
+    if (BASE_DIR / "frontend").is_dir()
+    else BASE_DIR.parent / "frontend"
+)
+
 app = Flask(
     __name__,
-    static_folder="frontend",
+    static_folder=str(FRONTEND_DIR),
     static_url_path=""
 )
+
+# The session secret comes from .env. Without it a random key is used:
+# the app still works, but everyone is logged out after each restart.
+app.secret_key = os.getenv("SECRET_KEY", "").strip() or secrets.token_hex(32)
+if not os.getenv("SECRET_KEY", "").strip():
+    app.logger.warning("SECRET_KEY is not set; using a temporary random key.")
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "0") == "1",
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+)
+
+app.register_blueprint(auth_bp)
+app.before_request(check_access)
+app.cli.add_command(seed_users_command)
 
 
 @app.get("/")
