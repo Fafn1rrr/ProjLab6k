@@ -1,196 +1,140 @@
 # Drukāšanas pasūtījumu izpildes plānošana
 
-Tīmekļa lietotne drukāšanas pasūtījumu un ražošanas resursu pārvaldībai. Sistēmas mērķis ir palīdzēt ražošanas plānotājam ievadīt informāciju par grāmatām, pasūtījumiem un iekārtām un turpmāk aprēķināt optimālu drukāšanas plānu.
+Tīmekļa lietotne drukāšanas pasūtījumu un ražošanas iekārtu pārvaldībai. Ražošanas plānotājs ievada pasūtījumus (peļņa uz vienību), iekārtas (pieejamais laiks dienā, nepārtrauktas drukāšanas laiks līdz apkopei, apkopes ilgums) un apstrādes laikus, izvēlas plānošanas periodu un pasūtījumus, un sistēma aprēķina tirāžas, kas dod maksimālo peļņu. Aprēķinā ņem vērā iekārtu apkopi.
 
-Šī ir **tehniskā risinājuma 1. versija**, kurā ir realizēta daļa no sistēmas `Must have` funkcionalitātes.
+## Funkcionalitāte
 
-## Realizētā funkcionalitāte
+- pieteikšanās sistēmā; bez pieteikšanās lapa un API nav pieejami;
+- lomas, ko pārbauda serverī: `planner` (lasa un maina datus, aprēķina plānu) un `viewer` (lasa datus un aprēķina plānu, datus mainīt nevar — serveris atbild `403`);
+- pasūtījumu pievienošana un rediģēšana (nosaukums, peļņa uz vienību);
+- iekārtu pievienošana un rediģēšana (pieejamais laiks dienā, laiks līdz apkopei, apkopes ilgums);
+- apstrādes laiku ievade katram pasūtījuma un iekārtas pārim;
+- optimālā drukāšanas plāna aprēķins izvēlētajam periodam un pasūtījumiem: tirāžas, peļņa, iekārtu noslodze, apkopju skaits;
+- ievades pārbaude serverī pirms aprēķina (`400` ar paziņojumu);
+- datu glabāšana PostgreSQL datubāzē.
 
-Pašlaik sistēmā ir realizētas šādas funkcijas:
+Optimizācijas modelis (veselo skaitļu lineārā programmēšana, PuLP + CBC) ir aprakstīts [modeļa dokumentācijā](docs/OptimizationModel.md), REST API — [API līgumā](docs/API_CONTRACT.md).
 
-- grāmatu pievienošana;
-- grāmatas peļņas uz vienību norādīšana;
-- grāmatu datu rediģēšana;
-- iekārtu pievienošana;
-- iekārtas pieejamā darbības laika norādīšana;
-- iekārtu datu rediģēšana;
-- datu saglabāšana PostgreSQL datubāzē;
-- saglabāto grāmatu un iekārtu attēlošana lietotāja saskarnē.
+## Tehnoloģijas
 
-Pēc lapas pārlādēšanas ievadītie dati tiek atkārtoti ielādēti no PostgreSQL datubāzes.
-
-Lietotnē var arī pievienot pasūtījumus, norādīt apstrādes laikus un pieprasīt optimālu drukāšanas plānu. Optimizācijas modelis un testu palaišana ir aprakstīti [modeļa dokumentācijā](docs/OptimizationModel.md).
-
-## Izmantotās tehnoloģijas
-
-### Servera puse
-
-- **Python** — servera puses programmatūras izstrādei;
-- **Flask** — tīmekļa lietotnes un REST API izveidei;
-- **PostgreSQL** — sistēmas datu glabāšanai;
-- **Psycopg** — Python savienojumam ar PostgreSQL datubāzi;
-- **Gunicorn** — Flask lietotnes darbināšanai servera vidē.
-- **PuLP un CBC** — optimālo tirāžu aprēķināšanai.
-
-### Klienta puse
-
-- **HTML5** — lietotāja saskarnes struktūrai;
-- **CSS3** — lietotāja saskarnes noformējumam;
-- **JavaScript** — lietotāja saskarnes funkcionalitātei un saziņai ar Flask API.
-
-### Izstrādes vide
-
-- **Docker**;
-- **Docker Compose**.
-
-Docker tiek izmantots, lai Flask lietotni un PostgreSQL datubāzi varētu palaist vienotā un atkārtojamā vidē.
+- **Servera puse:** Python, Flask (REST API un sesijas), Psycopg, PostgreSQL, Gunicorn, PuLP ar CBC risinātāju.
+- **Klienta puse:** HTML5, CSS3, JavaScript (`fetch()`), Bootstrap.
+- **Vide:** Docker, Docker Compose.
 
 ## Projekta struktūra
 
 ```text
 ProjLab6k/
 ├── backend/
+│   ├── app.py                    # Flask lietotne un REST API
+│   ├── auth.py                   # pieteikšanās, sesijas, lomu pārbaude, seed-users komanda
+│   ├── db.py                     # savienojums ar PostgreSQL
+│   ├── optimizer.py              # optimizācijas modelis (PuLP)
+│   ├── optimization_service.py   # datu sagatavošana modelim un rezultāta formatēšana
+│   ├── requirements.txt
 │   ├── database/
-│   │   └── schema.sql
-│   ├── app.py
-│   ├── db.py
-│   ├── optimizer.py
-│   └── requirements.txt
-│
+│   │   ├── schema.sql            # tabulas: orders, machines, processing_times, users
+│   │   └── planhistory.sql       # plānu vēstures tabulas
+│   └── tests/                    # pytest testi
 ├── frontend/
-│   ├── planner.html
-│   ├── app.js
+│   ├── login.html, login.js      # pieteikšanās lapa
+│   ├── planner.html, app.js      # plānotāja lietotne
 │   └── style.css
-│
+├── docs/
+│   ├── API_CONTRACT.md
+│   └── OptimizationModel.md
 ├── Dockerfile
 ├── compose.yaml
-├── .dockerignore
-├── .env.example
-├── .gitignore
+├── .env.example                  # vides mainīgo paraugs (noslēpumi nav repozitorijā)
 └── README.md
 ```
 
-## Prasības lokālai palaišanai
+## Palaišana ar Docker
 
-Lai palaistu projektu lokāli, nepieciešams:
+Nepieciešams: Git un Docker Desktop (ar Docker Compose). Python un PostgreSQL atsevišķi instalēt nav vajadzīgs.
 
-- Git;
-- Docker Desktop;
-- Docker Compose.
+1. Klonēt repozitoriju un atvērt mapi:
 
-Python un PostgreSQL nav nepieciešams instalēt atsevišķi, jo nepieciešamā vide tiek izveidota Docker konteineros.
+   ```bash
+   git clone https://github.com/Fafn1rrr/ProjLab6k.git
+   cd ProjLab6k
+   ```
 
-## Projekta lejupielāde
+2. Izveidot `.env` no parauga un aizpildīt vērtības:
 
-Klonēt GitHub repozitoriju:
+   ```bash
+   cp .env.example .env
+   ```
 
-```bash
-git clone https://github.com/Fafn1rrr/ProjLab6k.git
-```
+   | Mainīgais | Nozīme |
+   |---|---|
+   | `POSTGRES_PASSWORD` | datubāzes parole (tikai burti un cipari) |
+   | `SECRET_KEY` | sesiju paraksta atslēga: `python -c "import secrets; print(secrets.token_hex(32))"` |
+   | `PLANNER_USERNAME`, `PLANNER_PASSWORD` | lietotājs ar lomu `planner` (parole vismaz 8 rakstzīmes) |
+   | `VIEWER_USERNAME`, `VIEWER_PASSWORD` | lietotājs ar lomu `viewer` |
 
-Atvērt projekta direktoriju:
+   `.env` nav repozitorijā (`.gitignore`). Bez `POSTGRES_PASSWORD` un `SECRET_KEY` Docker Compose nestartē.
 
-```bash
-cd ProjLab6k
-```
+3. Palaist:
 
-## Projekta palaišana
+   ```bash
+   docker compose up --build
+   ```
 
-Pārliecināties, ka Docker Desktop ir palaists.
+   Datubāzes tabulas tiek izveidotas pirmajā palaišanā, lietotāji no `.env` — katrā konteinera startā (`flask --app app seed-users`; paroles maiņa `.env` stājas spēkā pēc restarta).
 
-Projekta saknes direktorijā izpildīt:
+4. Atvērt pārlūkā <http://127.0.0.1:5002> un pieteikties ar `.env` norādīto lietotāju.
 
-```bash
-docker compose up --build
-```
+Darbības pārbaude bez pieteikšanās: <http://127.0.0.1:5002/api/health> atgriež `{"status": "ok"}`.
 
-Pirmajā palaišanas reizē Docker automātiski:
+### Svarīgi: datubāzes sējums no vecākas versijas
 
-1. lejupielādēs nepieciešamos Docker attēlus;
-2. izveidos Python vidi;
-3. instalēs Python bibliotēkas;
-4. izveidos PostgreSQL datubāzi;
-5. izveidos datubāzes tabulas;
-6. palaidīs Flask lietotni ar Gunicorn.
-
-Kad konteineri ir palaisti, lietotni var atvērt pārlūkprogrammā:
-
-```text
-http://localhost:5002
-```
-
-## Sistēmas darbības pārbaude
-
-Backend un datubāzes savienojumu var pārbaudīt, atverot:
-
-```text
-http://localhost:5002/api/health
-```
-
-Veiksmīgas darbības gadījumā tiek atgriezta atbilde:
-
-```json
-{
-  "status": "ok"
-}
-```
-
-### Grāmatas pievienošanas pārbaude
-
-1. Atvērt sadaļu **Books**.
-2. Ievadīt grāmatas nosaukumu.
-3. Norādīt peļņu uz vienību.
-4. Nospiest **Add Book**.
-5. Grāmata tiek saglabāta PostgreSQL datubāzē un parādīta tabulā.
-
-### Iekārtas pievienošanas pārbaude
-
-1. Atvērt sadaļu **Machines**.
-2. Ievadīt iekārtas nosaukumu.
-3. Norādīt pieejamo darbības laiku.
-4. Nospiest **Add Machine**.
-5. Iekārta tiek saglabāta PostgreSQL datubāzē un parādīta tabulā.
-
-Pēc pārlūkprogrammas lapas pārlādēšanas saglabātie dati paliek pieejami.
-
-## Projekta apturēšana
-
-Lai apturētu darbojošos konteinerus, terminālī var izmantot:
-
-```bash
-docker compose down
-```
-
-Datubāzes dati tiek saglabāti Docker volume un pēc atkārtotas palaišanas nepazūd.
-
-Ja nepieciešams pilnībā izdzēst lokālos datubāzes datus un izveidot tīru datubāzi:
+Init skripti (`schema.sql`, `planhistory.sql`) izpildās **tikai tad, ja datubāzes sējums ir tukšs**. Ja projekts jau iepriekš ir palaists ar vecāku versiju (tabula `books`, nav tabulas `users`, cita datubāzes parole), lietotne ar veco sējumu nedarbosies. Sējumu jāizveido no jauna — **tas izdzēš visus lokālos datus**:
 
 ```bash
 docker compose down -v
-```
-
-Pēc tam projektu var atkārtoti palaist ar:
-
-```bash
 docker compose up --build
 ```
 
-## Optimizācijas priekšnosacījumi
+## Lietošana
 
-Ja PostgreSQL sējums ir izveidots pirms apkopes migrācijas, piemēro projektā iekļauto migrāciju pirms iekārtu API un optimizācijas izmantošanas.
+1. Pieteikties (`planner`, lai varētu mainīt datus).
+2. **Machines** — pievienot iekārtas: pieejamais laiks dienā, nepārtrauktas drukāšanas laiks līdz apkopei un apkopes ilgums (stundās).
+3. **Orders** — pievienot pasūtījumus ar peļņu uz vienību un apstrādes laiku uz katras iekārtas (minūtēs; `0`, ja iekārta nav vajadzīga).
+4. **Processing Times** — pārbaudīt vai labot apstrādes laikus tabulā.
+5. **Optimization** — izvēlēties periodu un pasūtījumus, nospiest **Calculate Optimal Plan**. Rezultātā redzamas tirāžas, peļņa un iekārtu noslodze ar apkopēm.
+
+## Testi
 
 ```bash
-docker compose exec -T db psql -U projlab -d projlab -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/02-machinesmaintain.sql
+python -m venv .venv
+.venv/Scripts/activate        # Linux/macOS: source .venv/bin/activate
+pip install -r backend/requirements.txt pytest
+python -m pytest backend/tests
 ```
 
-Katrai iekārtai norāda pozitīvu `continuousPrintingTime` un apkopes ilgumu `maintenanceTime` iekārtu API. Piemēram, `PUT /api/machines/1` var nosūtīt `{"name":"Printer","availableTime":12,"continuousPrintingTime":4,"maintenanceTime":1}`. REST API laika vērtības norāda stundās. Katram pasūtītās grāmatas un iekārtas pārim jābūt apstrādes laikam, tostarp skaidri norādītai nullei, ja iekārta nav vajadzīga.
+Testi izmanto datubāzes aizstājēju, tāpēc PostgreSQL nav vajadzīgs.
 
-## Tehniskā risinājuma ierobežojumi
+## Palaišana bez Docker (izstrādei)
 
-Šajā versijā vēl nav realizēta:
+Vajadzīga PostgreSQL datubāze, kurā izpildīti `backend/database/schema.sql` un `planhistory.sql`. Vides mainīgie: `DATABASE_URL` (piemēram, `postgresql://lietotajs:parole@localhost:5432/projlab`), `SECRET_KEY`, `PLANNER_*`, `VIEWER_*`.
 
-- pasūtījumu pilna pārvaldība;
-- iekārtu apkopes parametru ievadīšana tīmekļa formā;
-- iepriekš aprēķināto drukāšanas plānu saglabāšana.
+```bash
+cd backend
+flask --app app seed-users
+flask --app app run --port 5002
+```
 
-Šī funkcionalitāte paredzēta nākamajiem projekta izstrādes posmiem.
+## Apturēšana
+
+```bash
+docker compose down      # dati paliek Docker sējumā
+docker compose down -v   # izdzēš arī datubāzi
+```
+
+## Ierobežojumi
+
+- Aprēķināto plānu saglabāšana un vēstures apskate (US12) nav realizēta; tabulas tam ir sagatavotas `planhistory.sql`.
+- Pasūtījumu un iekārtu dzēšana nav realizēta.
+- Lietotāju lomas tiek nolasītas pieteikšanās brīdī; lomas maiņa stājas spēkā pēc atkārtotas pieteikšanās.
+- Pieteikšanās mēģinājumu skaits nav ierobežots. HTTPS nav konfigurēts (lokālā palaišana); izmantojot HTTPS, iestatīt `SESSION_COOKIE_SECURE=1`.

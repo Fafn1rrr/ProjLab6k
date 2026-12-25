@@ -230,14 +230,14 @@ Rādītāji izvēlēti atbilstoši ISO/IEC 25010:2023 kvalitātes raksturlielumi
 
 | Nr. | D | P (dienas) | M (min) | Q (gab.) | Z (EUR) | C (/10) | T (s) | S (/10) |
 |---|---|---:|---:|---|---:|---:|---:|---:|
-| E1 | R1 | 1 | 0 | | | | | |
-| E2 | R1 | 1 | 60 | | | | | |
-| E3 | R1 | 5 | 0 | | | | | |
-| E4 | R1 | 5 | 60 | | | | | |
-| E5 | R2 | 1 | 0 | | | | | |
-| E6 | R2 | 1 | 60 | | | | | |
-| E7 | R2 | 5 | 0 | | | | | |
-| E8 | R2 | 5 | 60 | | | | | |
+| E1 | R1 | 1 | 0 | 240 / 0 / 0 | 1080,00 | 10 | 0,047 | 10 |
+| E2 | R1 | 1 | 60 | 240 / 0 / 0 | 1080,00 | 10 | 0,054 | 10 |
+| E3 | R1 | 5 | 0 | 1200 / 0 / 0 | 5400,00 | 10 | 0,050 | 10 |
+| E4 | R1 | 5 | 60 | 1080 / 0 / 0 | 4860,00 | 10 | 0,046 | 10 |
+| E5 | R2 | 1 | 0 | 79 / 4 / 102 | 913,90 | 10 | 0,051 | 10 |
+| E6 | R2 | 1 | 60 | 79 / 4 / 102 | 913,90 | 10 | 0,050 | 10 |
+| E7 | R2 | 5 | 0 | 399 / 3 / 530 | 4572,50 | 10 | 0,071 | 10 |
+| E8 | R2 | 5 | 60 | 369 / 3 / 470 | 4125,50 | 10 | 0,071 | 10 |
 
 **Etaloni** (sagaidāmie rezultāti, nevis mērījumi):
 
@@ -260,5 +260,48 @@ Rādītāji izvēlēti atbilstoši ISO/IEC 25010:2023 kvalitātes raksturlielumi
 6. Aprēķināt novērtēšanas mērus un aizpildīt eksperimenta rezultātu tabulu. Q un Z ierakstīt no pirmā sekmīgā aprēķina; S noteikt, salīdzinot katru sekmīgo rezultātu ar pirmo sekmīgo rezultātu (ja tāda nav, S = 0). Fiksēt `5xx` atbilžu skaitu. T aprēķināt kā 10 atbildes laiku mediānu; ja kāds izsaukums nav sekmīgs, K2 attiecīgajā kombinācijā nav izpildīts.
 7. Veikt K1, K4, K5 un K6 pārbaudes atbilstoši 1. daļas kritērijiem un novērtēt K1–K6 atbilstību noteiktajām mērķa vērtībām.
 8. Formulēt secinājumus Projektēšanas pārskata sadaļā „Novērtējums”.
+
+---
+
+## 3. daļa – Novērtēšanas rezultāti
+
+Mērījumi veikti 25.12.2026. Docker Compose vidē (Windows 10, Intel64 Family 6 Model 142, Python 3.13 klients), zars `integration/v2`, ar pieteikšanos un lomu pārbaudi. Klients un serveris ir vienā datorā (`127.0.0.1`), tāpēc tīkla aizture mērījumos nav ietverta. Mērījumi un pārbaudes veikti ar komandas API testu skriptiem.
+
+### 3.1. Eksperimenta rezultāti
+
+Rezultāti ierakstīti 2.2. sadaļas plānošanas tabulā. Visās E1–E8 kombinācijās Q un Z sakrīt ar etaloniem, C = 10/10, S = 10/10, `5xx` atbilžu nav; lielākā T mediāna ir 0,071 s (E7, E8).
+
+### 3.2. Kvalitātes rādītāji
+
+| Nr. | Mērķa vērtība | Iegūtais rezultāts | Izpildīts |
+|---|---|---|---|
+| K1 | 4/4 | 4/4 (R1, R2, R3, A1: statuss, tirāžas, peļņa un iekārtu laiki sakrīt ar etaloniem) | Jā |
+| K2 | ≤ 3,00 s katrā kombinācijā | maks. mediāna 0,071 s | Jā |
+| K3 | 10/10 katrā kombinācijā; 0 `5xx` | 80/80; 0 `5xx` | Jā |
+| K4 | 5/5 | 5/5 | Jā |
+| K5 | 4/4; 0 `5xx` | 4/4 (visi HTTP 400 ar paziņojumu, dati nemainās) | Jā |
+| K6 | 6/6 | [[AIZPILDĪT pēc UI/API salīdzinājuma]] | |
+
+### 3.3. Akceptēšanas kritēriju izpilde
+
+Pārbaudes veids: A – API tests (akceptēšanas kritēriji), C – API tests (K1, K4, K5), E – eksperiments (E1–E8), M – manuāla pārbaude saskarnē.
+
+| US | Kritēriji un rezultāts |
+|---|---|
+| US1 | 1.1 [[M]] · 1.2 Jā (A) · 1.3 Jā (C) |
+| US2 | 2.1 [[M]] · 2.2 Jā (A) · 2.3 Jā (C) |
+| US3 | 3.1 Jā (A) · 3.2 Jā (A) · 3.3 Jā (A; saskarnes daļa [[M]]) |
+| US4 | 4.1 [[M]] · 4.2 Jā (A) · 4.3 Jā (C) |
+| US5 | 5.1 Jā (A) · 5.2 Jā (A) |
+| US6 | 6.1 [[M]] · 6.2 Jā (A) · 6.3 Jā (A) · 6.4 Jā (C) |
+| US7 | 7.1 Jā (A) · 7.2 Jā (A) · 7.3 Jā (A) · 7.4 Jā (A) · 7.5 Jā (C) · 7.6 Jā (E) · 7.7 Jā (E) · 7.8 Jā (C) |
+| US8 | 8.1 [[M]] · 8.2 [[M]] |
+| US9 | 9.1 Jā (A; saskarnes daļa [[M]]) · 9.2 [[M]] |
+| US10 | 10.1 [[M]] · 10.2 Jā (A) · 10.3 [[M]] |
+| US11 | 11.1 Jā (A, aprēķins; saskarnes daļa [[M]]) · 11.2 Jā (A, aprēķins; saskarnes daļa [[M]]) · 11.3 Jā (A) |
+| US12 | 12.1 Nē · 12.2 Nē (funkcija nav realizēta; Could have) |
+| US13 | 13.1 [[M]] · 13.2 Jā (A) · 13.3 Jā (A) · 13.4 Jā (C) |
+
+Automātiskās un API pārbaudes: 30/30 Jā. [[M]] – jāaizpilda pēc manuālās pārbaudes.
 
 **Avots:** ISO/IEC 25010:2023; RTU Projektēšanas laboratorija, 14. lekcija “Risinājuma kvalitātes novērtēšana” (2026, 23.–25. slaids).
