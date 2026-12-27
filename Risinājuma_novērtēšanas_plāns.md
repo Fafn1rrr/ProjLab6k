@@ -298,7 +298,7 @@ Pārbaudes veids: A – API tests (akceptēšanas kritēriji), C – API tests (
 | US8 | 8.1 [[M]] · 8.2 [[M]] |
 | US9 | 9.1 Jā (A; saskarnes daļa [[M]]) · 9.2 [[M]] |
 | US10 | 10.1 [[M]] · 10.2 Jā (A) · 10.3 [[M]] |
-| US11 | 11.1 Jā (A, aprēķins; saskarnes daļa [[M]]) · 11.2 Jā (A, aprēķins; saskarnes daļa [[M]]) · 11.3 Jā (A) |
+| US11 | 11.1 Jā (A; M) · 11.2 Jā (A; M) · 11.3 Jā (A) |
 | US12 | 12.1 Nē · 12.2 Nē (funkcija nav realizēta; Could have) |
 | US13 | 13.1 [[M]] · 13.2 Jā (A) · 13.3 Jā (A) · 13.4 Jā (C) |
 
